@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, Subject, tap } from 'rxjs';
+import { Observable, Subject, switchMap, tap } from 'rxjs';
 import { PokedexType, ProgressEntry } from '@go-gather/shared';
 import { environment } from '../../../environments/environment';
 import { StorageService } from './storage.service';
@@ -79,6 +79,21 @@ export class UserDataService {
   toggleEntryState(catalogEntryId: string): void {
     const currentState = this.entryStates.get(catalogEntryId);
     this.setEntryState(catalogEntryId, !currentState);
+  }
+
+  exportProgress(): ProgressEntry[] {
+    return Array.from(this.entryStates.entries()).map(([catalogEntryId, caught]) => ({
+      catalogEntryId,
+      caught,
+      updatedAt: new Date().toISOString(),
+    }));
+  }
+
+  /** Replaces all progress with the given entries and reloads local state to match. */
+  importProgress(entries: ProgressEntry[]): Observable<ProgressEntry[]> {
+    return this.http
+      .put(`${environment.apiBaseUrl}/api/progress`, entries)
+      .pipe(switchMap(() => this.loadProgress()));
   }
 
   getItemState(catalogEntryId: string): boolean {

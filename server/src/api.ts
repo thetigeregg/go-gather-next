@@ -114,5 +114,49 @@ export function buildApp() {
     }
   );
 
+  // Bulk import for restoring a previously exported progress backup.
+  // Replaces the whole table rather than merging, so an import always
+  // leaves the app in exactly the state the backup file describes.
+  app.put<{
+    Body: { catalogEntryId: string; caught: boolean; updatedAt?: string }[];
+  }>('/api/progress', async (request, reply) => {
+    const rows = request.body;
+
+    if (!Array.isArray(rows)) {
+      return reply.status(400).send({ error: 'body must be an array of progress entries' });
+    }
+
+    for (const row of rows) {
+      if (typeof row.catalogEntryId !== 'string' || typeof row.caught !== 'boolean') {
+        return reply
+          .status(400)
+          .send({ error: 'each entry needs a string catalogEntryId and boolean caught' });
+      }
+    }
+
+    const insert = db.prepare(
+      `INSERT INTO user_progress (catalog_entry_id, caught, updated_at)
+       VALUES (@catalogEntryId, @caught, @updatedAt)
+       ON CONFLICT(catalog_entry_id) DO UPDATE SET
+         caught = excluded.caught,
+         updated_at = excluded.updated_at`
+    );
+
+    const replaceAll = db.transaction((entries: typeof rows) => {
+      db.exec('DELETE FROM user_progress');
+      for (const entry of entries) {
+        insert.run({
+          catalogEntryId: entry.catalogEntryId,
+          caught: entry.caught ? 1 : 0,
+          updatedAt: entry.updatedAt ?? new Date().toISOString(),
+        });
+      }
+    });
+
+    replaceAll(rows);
+
+    return { imported: rows.length };
+  });
+
   return app;
 }

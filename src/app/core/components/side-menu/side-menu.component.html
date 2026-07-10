@@ -8,3 +8,9 @@
 <app-excluded-patterns-dialog
   [visible]="showExcludedPatternsDialog"
   (hide)="showExcludedPatternsDialog = false"></app-excluded-patterns-dialog>
+<input
+  #importFileInput
+  type="file"
+  accept="application/json"
+  hidden
+  (change)="onImportFileSelected($event)" />
