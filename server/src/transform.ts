@@ -303,6 +303,49 @@ function findGenderedFormKeys(assetForms: RawAssetForm[]): Set<string> {
   );
 }
 
+const PLAIN_FORM_KEY = '|';
+
+/**
+ * Groups assetForms entries by `(form, costume)`, preserving the order each
+ * group first appears in, and orders each group's members male-first. A
+ * plain `.sort()` can't achieve this: returning 0 for non-matching keys in a
+ * comparator only means "don't swap this specific pair," it doesn't cluster
+ * every occurrence of a key together across the whole array.
+ *
+ * The plain form's group is always forced first regardless of where it
+ * first appears in the raw array: its male half never actually appears in
+ * `assetForms` at all (it's redundant with `pokemon.assets`, filtered out
+ * elsewhere, and always emitted first by `pokemonToEntries`), so grouping by
+ * "first appearance" would otherwise place a plain-form-only female entry
+ * wherever her single listing happens to fall — e.g. after Fashion and
+ * Gigantamax for Butterfree — rather than paired with the male row that's
+ * already guaranteed to render first.
+ */
+function groupAdjacentByFormAndGender(assetForms: RawAssetForm[]): RawAssetForm[] {
+  const groups = new Map<string, RawAssetForm[]>();
+
+  for (const assetForm of assetForms) {
+    const key = `${assetForm.form ?? ''}|${assetForm.costume ?? ''}`;
+    const group = groups.get(key) ?? [];
+    group.push(assetForm);
+    groups.set(key, group);
+  }
+
+  const orderedKeys = Array.from(groups.keys()).sort((a, b) => {
+    if (a === PLAIN_FORM_KEY) {
+      return -1;
+    }
+    if (b === PLAIN_FORM_KEY) {
+      return 1;
+    }
+    return 0;
+  });
+
+  return orderedKeys.flatMap(key =>
+    [...groups.get(key)!].sort((a, b) => Number(a.isFemale) - Number(b.isFemale))
+  );
+}
+
 /**
  * Flattens one top-level Pokemon entry (species-level, generation N) into
  * its base-form rows and its assetForms rows. Region forms are handled
@@ -337,7 +380,16 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
     order += 2;
   }
 
-  for (const assetForm of pokemon.assetForms) {
+  // pokemon-go-api lists all male assetForms entries before any female ones
+  // (confirmed against live data: Butterfree's plain male/female pair end up
+  // 8 slots apart, not adjacent), rather than grouping each form/costume's
+  // genders together. Grouping by `(form, costume)` — in order of each
+  // group's first appearance — and sorting each group's members male-first
+  // puts every gendered pair back-to-back while preserving the API's
+  // original relative ordering between different forms/costumes.
+  const orderedAssetForms = groupAdjacentByFormAndGender(pokemon.assetForms);
+
+  for (const assetForm of orderedAssetForms) {
     // Some species list a male assetForms entry with no form/costume that
     // is byte-for-byte the same variant as the top-level `assets` (e.g.
     // Bulbasaur's assetForms includes a plain entry duplicating pm1.icon.png).
