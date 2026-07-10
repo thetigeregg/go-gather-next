@@ -11,11 +11,12 @@ node_modules
 npm-debug.log
 yarn-error.log
 
-# Server data (SQLite is local, regenerate with `npm run sync`)
+# Server data (SQLite + sprites are local, regenerate with `npm run sync`)
 server/data/*.db
 server/data/*.db-journal
 server/data/*.db-wal
 server/data/*.db-shm
+server/data/images/
 !server/data/.gitkeep
 
 # Workspace build output

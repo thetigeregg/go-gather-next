@@ -1,6 +1,11 @@
 import cors from '@fastify/cors';
+import staticPlugin from '@fastify/static';
 import Fastify from 'fastify';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { db } from './db.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 interface CatalogRow {
   id: string;
@@ -65,6 +70,11 @@ export function buildApp() {
 
   app.register(cors, {
     origin: ['http://localhost:4200'],
+  });
+
+  app.register(staticPlugin, {
+    root: join(__dirname, '..', 'data', 'images'),
+    prefix: '/images/',
   });
 
   app.get('/api/catalog', async () => {

@@ -1,7 +1,14 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { db, initSchema } from './db.js';
 import { pokedexToEntries, type RawPokemon } from './transform.js';
 
 const POKEDEX_URL = 'https://pokemon-go-api.github.io/pokemon-go-api/api/pokedex.json';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const IMAGES_DIR = join(__dirname, '..', 'data', 'images');
+const IMAGE_CONCURRENCY = 16;
 
 async function fetchPokedex(): Promise<RawPokemon[]> {
   const response = await fetch(POKEDEX_URL);
@@ -9,6 +16,31 @@ async function fetchPokedex(): Promise<RawPokemon[]> {
     throw new Error(`Failed to fetch pokedex.json: ${response.status} ${response.statusText}`);
   }
   return (await response.json()) as RawPokemon[];
+}
+
+function imageFilename(imgUrl: string): string {
+  return imgUrl.split('/').pop()!;
+}
+
+async function downloadImages(imgUrls: readonly string[]): Promise<void> {
+  await mkdir(IMAGES_DIR, { recursive: true });
+
+  let cursor = 0;
+  async function worker(): Promise<void> {
+    while (cursor < imgUrls.length) {
+      const url = imgUrls[cursor++];
+      const filename = imageFilename(url);
+      const dest = join(IMAGES_DIR, filename);
+      const response = await fetch(url);
+      if (!response.ok) {
+        console.warn(`Skipping image (${response.status}): ${url}`);
+        continue;
+      }
+      await writeFile(dest, Buffer.from(await response.arrayBuffer()));
+    }
+  }
+
+  await Promise.all(Array.from({ length: IMAGE_CONCURRENCY }, worker));
 }
 
 function upsertCatalog(entries: ReturnType<typeof pokedexToEntries>): void {
@@ -47,7 +79,16 @@ async function main(): Promise<void> {
   console.log(`Fetched ${pokedex.length} species entries.`);
 
   const entries = pokedexToEntries(pokedex);
-  upsertCatalog(entries);
+
+  const uniqueImgUrls = [...new Set(entries.map(e => e.imgUrl))];
+  console.log(`Downloading ${uniqueImgUrls.length} unique sprites...`);
+  await downloadImages(uniqueImgUrls);
+
+  const localizedEntries = entries.map(e => ({
+    ...e,
+    imgUrl: `/images/${imageFilename(e.imgUrl)}`,
+  }));
+  upsertCatalog(localizedEntries);
 
   console.log(
     `Synced ${entries.length} catalog entries from ${pokedex.length} species.`
