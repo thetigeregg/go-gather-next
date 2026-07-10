@@ -1,11 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, Subject, tap } from 'rxjs';
-import { ProgressEntry } from '@go-gather/shared';
+import { PokedexType, ProgressEntry } from '@go-gather/shared';
 import { environment } from '../../../environments/environment';
 import { StorageService } from './storage.service';
 
 export interface UserSettings {
+  pokedexType: PokedexType;
   showShiny: boolean;
   showRegional: boolean;
   showAlternate: boolean;
@@ -13,6 +14,7 @@ export interface UserSettings {
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
+  pokedexType: 'regular',
   showShiny: true,
   showRegional: true,
   showAlternate: true,
@@ -31,7 +33,7 @@ export class UserDataService {
     private http: HttpClient,
     private storageService: StorageService
   ) {
-    this.userSettings = this.storageService.getSettings() ?? DEFAULT_SETTINGS;
+    this.userSettings = { ...DEFAULT_SETTINGS, ...this.storageService.getSettings() };
   }
 
   loadProgress(): Observable<ProgressEntry[]> {

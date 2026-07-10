@@ -11,6 +11,16 @@ export type PokemonClass =
   | 'POKEMON_CLASS_ULTRA_BEAST';
 
 /**
+ * Which pokedex a catalog entry belongs to. Mega and Gigantamax entries are
+ * event/battle-mechanic variants tracked separately from the regular dex —
+ * pokemon-go-api models Mega via a distinct `megaEvolutions` object and
+ * Gigantamax via an `assetForms` entry with `form: "GIGANTAMAX"`, neither of
+ * which has its own dexNr, so they're tagged here rather than inferable from
+ * dexNr/generation alone.
+ */
+export type PokedexType = 'regular' | 'mega' | 'max';
+
+/**
  * One catchable variant: a species + form + costume + gender + shiny
  * combination. This is the flattened row the sync script writes to
  * `pokemon_catalog` and the row the frontend renders as a single
@@ -35,6 +45,7 @@ export interface CatalogEntry {
   pokemonClass: PokemonClass | null;
   /** True for the plain species/region-form row with no costume/form/gender variant. */
   isBaseForm: boolean;
+  pokedexType: PokedexType;
   order: number;
 }
 

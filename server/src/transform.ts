@@ -1,4 +1,4 @@
-import type { CatalogEntry, PokemonClass, Region } from '@go-gather/shared';
+import type { CatalogEntry, PokedexType, PokemonClass, Region } from '@go-gather/shared';
 
 export interface RawNames {
   English: string;
@@ -22,6 +22,14 @@ export interface RawAssetForm {
   isFemale: boolean;
 }
 
+export interface RawMegaEvolution {
+  id: string;
+  names: RawNames;
+  primaryType: RawType;
+  secondaryType: RawType | null;
+  assets: RawAssets;
+}
+
 export interface RawPokemon {
   id: string;
   formId: string;
@@ -34,6 +42,7 @@ export interface RawPokemon {
   assets: RawAssets | null;
   assetForms: RawAssetForm[];
   regionForms: Record<string, RawRegionPokemon>;
+  megaEvolutions: Record<string, RawMegaEvolution>;
 }
 
 export interface RawRegionPokemon {
@@ -125,10 +134,7 @@ function baseFields(
  * sprite.
  */
 function assetToEntries(
-  base: Omit<
-    CatalogEntry,
-    'id' | 'imgUrl' | 'isShiny' | 'isFemale' | 'order'
-  >,
+  base: Omit<CatalogEntry, 'id' | 'imgUrl' | 'isShiny' | 'isFemale' | 'order'>,
   assets: RawAssets,
   isFemale: boolean,
   startOrder: number
@@ -188,6 +194,7 @@ function assetFormToEntries(
     form: assetForm.form,
     costume: assetForm.costume,
     isBaseForm: false,
+    pokedexType: (assetForm.form === 'GIGANTAMAX' ? 'max' : 'regular') as PokedexType,
   };
 
   return assetToEntries(
@@ -196,6 +203,39 @@ function assetFormToEntries(
     assetForm.isFemale,
     startOrder
   );
+}
+
+/**
+ * Mega Evolutions have no dexNr/generation of their own in pokemon-go-api —
+ * they inherit the base species' identity. `assetForms` also lists a
+ * duplicate MEGA/MEGA_X/MEGA_Y entry pointing at the same sprite (skipped in
+ * `pokemonToEntries`), so `megaEvolutions` is the single source used here,
+ * since it additionally carries the mega's own type/stats/name.
+ */
+function megaEvolutionToEntries(
+  pokemon: RawPokemon,
+  speciesName: string,
+  mega: RawMegaEvolution,
+  startOrder: number
+): CatalogEntry[] {
+  const base = {
+    dexNr: pokemon.dexNr,
+    generation: pokemon.generation,
+    speciesId: pokemon.id,
+    formId: mega.id,
+    speciesName,
+    name: mega.names.English,
+    primaryType: mega.primaryType.type,
+    secondaryType: mega.secondaryType?.type ?? null,
+    pokemonClass: pokemon.pokemonClass,
+    region: null,
+    form: mega.id,
+    costume: null,
+    isBaseForm: false,
+    pokedexType: 'mega' as PokedexType,
+  };
+
+  return assetToEntries(base, mega.assets, false, startOrder);
 }
 
 function formDisplayName(
@@ -236,6 +276,7 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
       form: null,
       costume: null,
       isBaseForm: true,
+      pokedexType: 'regular' as PokedexType,
     };
     entries.push(...assetToEntries(base, pokemon.assets, false, order));
     order += 2;
@@ -270,6 +311,14 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
       continue;
     }
 
+    // `assetForms` also lists MEGA/MEGA_X/MEGA_Y entries that duplicate the
+    // `megaEvolutions` object one-for-one (same sprite, less metadata).
+    // `megaEvolutionToEntries` below is the single source for these.
+    const isShadowedByMegaEvolution = !!assetForm.form && assetForm.form.startsWith('MEGA');
+    if (isShadowedByMegaEvolution) {
+      continue;
+    }
+
     const formEntries = assetFormToEntries(pokemon, speciesName, null, assetForm, order);
     entries.push(...formEntries);
     order += formEntries.length;
@@ -279,6 +328,12 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
     const regionEntries = regionPokemonToEntries(regionForm, order);
     entries.push(...regionEntries);
     order += regionEntries.length;
+  }
+
+  for (const mega of Object.values(pokemon.megaEvolutions ?? {})) {
+    const megaEntries = megaEvolutionToEntries(pokemon, speciesName, mega, order);
+    entries.push(...megaEntries);
+    order += megaEntries.length;
   }
 
   return entries;
@@ -306,6 +361,7 @@ export function regionPokemonToEntries(
       form: null,
       costume: null,
       isBaseForm: true,
+      pokedexType: 'regular' as PokedexType,
     };
     const assetEntries = assetToEntries(base, regionPokemon.assets, false, order);
     entries.push(...assetEntries);

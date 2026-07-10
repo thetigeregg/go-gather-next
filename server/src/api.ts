@@ -3,6 +3,7 @@ import staticPlugin from '@fastify/static';
 import Fastify from 'fastify';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { CatalogEntry } from '@go-gather/shared';
 import { db } from './db.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -25,6 +26,7 @@ interface CatalogRow {
   secondary_type: string | null;
   pokemon_class: string | null;
   is_base_form: number;
+  pokedex_type: string;
   order: number;
 }
 
@@ -53,6 +55,7 @@ function catalogRowToEntry(row: CatalogRow) {
     secondaryType: row.secondary_type,
     pokemonClass: row.pokemon_class,
     isBaseForm: !!row.is_base_form,
+    pokedexType: row.pokedex_type as CatalogEntry['pokedexType'],
     order: row.order,
   };
 }

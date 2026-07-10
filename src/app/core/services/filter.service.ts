@@ -22,8 +22,8 @@ export class FilterService {
   constructor(private pokeDataService: PokeDataService) {}
 
   groupPokemonByGeneration(userSettings: UserSettings): Generation[] {
-    const visibleEntries = this.pokeDataService.catalog.filter(entry =>
-      this.isEntryVisible(entry, userSettings)
+    const visibleEntries = this.pokeDataService.catalog.filter(
+      entry => entry.pokedexType === userSettings.pokedexType && this.isEntryVisible(entry, userSettings)
     );
 
     const speciesGroups = this.groupBySpecies(visibleEntries);

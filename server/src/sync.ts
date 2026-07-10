@@ -48,11 +48,11 @@ function upsertCatalog(entries: ReturnType<typeof pokedexToEntries>): void {
     INSERT INTO pokemon_catalog (
       id, dex_nr, generation, species_id, form_id, name, species_name,
       img_url, is_shiny, is_female, form, costume, region,
-      primary_type, secondary_type, pokemon_class, is_base_form, "order"
+      primary_type, secondary_type, pokemon_class, is_base_form, pokedex_type, "order"
     ) VALUES (
       @id, @dexNr, @generation, @speciesId, @formId, @name, @speciesName,
       @imgUrl, @isShiny, @isFemale, @form, @costume, @region,
-      @primaryType, @secondaryType, @pokemonClass, @isBaseForm, @order
+      @primaryType, @secondaryType, @pokemonClass, @isBaseForm, @pokedexType, @order
     )
   `);
 

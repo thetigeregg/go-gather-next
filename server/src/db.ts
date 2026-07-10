@@ -35,6 +35,7 @@ export function initSchema(): void {
       secondary_type TEXT,
       pokemon_class TEXT,
       is_base_form INTEGER NOT NULL,
+      pokedex_type TEXT NOT NULL DEFAULT 'regular',
       "order" INTEGER NOT NULL
     );
 
@@ -44,4 +45,12 @@ export function initSchema(): void {
       updated_at TEXT NOT NULL
     );
   `);
+
+  // `CREATE TABLE IF NOT EXISTS` above is a no-op against a pre-existing
+  // gogather.db from before `pokedex_type` was introduced, so add it here
+  // if missing rather than requiring a manual DB reset.
+  const columns = db.prepare(`PRAGMA table_info(pokemon_catalog)`).all() as { name: string }[];
+  if (!columns.some(c => c.name === 'pokedex_type')) {
+    db.exec(`ALTER TABLE pokemon_catalog ADD COLUMN pokedex_type TEXT NOT NULL DEFAULT 'regular'`);
+  }
 }
