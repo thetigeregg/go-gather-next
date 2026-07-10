@@ -184,17 +184,25 @@ function assetFormToEntries(
   region: Region | null,
   assetForm: RawAssetForm,
   startOrder: number,
-  genderedFormKeys: Set<string>
+  genderedFormKeys: Set<string>,
+  /** Overrides the generic "Species (Suffix)" naming with an API-provided
+   * base name — used when this assetForm matches a `regionForms` entry
+   * that only supplies the other gender, so both genders share one name. */
+  baseNameOverride?: string
 ): CatalogEntry[] {
   const formKey = `${assetForm.form ?? ''}|${assetForm.costume ?? ''}`;
   const isGenderedForm = genderedFormKeys.has(formKey);
-  const displayName = formDisplayName(
-    speciesName,
-    assetForm.form,
-    assetForm.costume,
-    isGenderedForm,
-    assetForm.isFemale
-  );
+  const displayName = baseNameOverride
+    ? isGenderedForm
+      ? `${baseNameOverride} ${assetForm.isFemale ? '♀' : '♂'}`
+      : baseNameOverride
+    : formDisplayName(
+        speciesName,
+        assetForm.form,
+        assetForm.costume,
+        isGenderedForm,
+        assetForm.isFemale
+      );
 
   const base = {
     ...baseFields(pokemon, speciesName),
@@ -411,8 +419,17 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
     // a small number of forms (e.g. Hisuian Sliggoo/Goodra) share a
     // region-sounding name but have NO corresponding `regionForms` entry,
     // making the assetForms copy the only real row for that variant.
+    //
+    // `regionForms` only ever carries a single (male) sprite per variant —
+    // it has no `assetForms`/`isFemale` field of its own (see
+    // RawRegionPokemon) — so only the matching MALE assetForms entry is
+    // truly redundant with it. A species like Sneasel (dex 215) lists both
+    // a male AND female HISUIAN assetForm; shadowing both (as an earlier
+    // version of this check did, by ignoring isFemale) silently dropped the
+    // female Hisuian Sneasel entirely, since nothing else ever emits her.
     const isShadowedByRegionForm =
       !!assetForm.form &&
+      !assetForm.isFemale &&
       Object.keys(pokemon.regionForms).some(key => key.startsWith(`${pokemon.id}_${assetForm.form}`));
     if (isShadowedByRegionForm) {
       continue;
@@ -426,20 +443,41 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
       continue;
     }
 
+    // A female assetForm can share a `form` with a `regionForms` entry
+    // without being shadowed by it (see isShadowedByRegionForm above, which
+    // only shadows the male half) — e.g. Sneasel's female HISUIAN. Tag her
+    // with the same region and a name built from the male region form's
+    // API-provided name (rather than the generic "Species (Suffix)" pattern
+    // `formDisplayName` falls back to) so both genders read consistently as
+    // "Hisuian Sneasel", not a "Sneasel (Hisuian)"/"Hisuian Sneasel" mismatch.
+    const matchingRegionForm = Object.entries(pokemon.regionForms).find(([key]) =>
+      key.startsWith(`${pokemon.id}_${assetForm.form}`)
+    )?.[1];
     const formEntries = assetFormToEntries(
       pokemon,
       speciesName,
-      null,
+      matchingRegionForm ? regionFromFormId(matchingRegionForm.formId) : null,
       assetForm,
       order,
-      genderedFormKeys
+      genderedFormKeys,
+      matchingRegionForm?.names.English
     );
     entries.push(...formEntries);
     order += formEntries.length;
   }
 
   for (const regionForm of Object.values(pokemon.regionForms)) {
-    const regionEntries = regionPokemonToEntries(regionForm, order);
+    // pokemon-go-api models Shadow Pokemon as a "_S"-suffixed regionForms
+    // entry (e.g. Raikou/Entei/Suicune dex 243-245), but the source data is
+    // unreliable here — most species' shadow art is missing, leaving an
+    // indistinguishable duplicate of the base form. Since Shadow forms
+    // aren't tracked by this app at all, they're dropped unconditionally
+    // rather than only when the sprite happens to be a duplicate.
+    if (regionForm.formId.endsWith('_S')) {
+      continue;
+    }
+
+    const regionEntries = regionPokemonToEntries(regionForm, order, pokemon.id, genderedFormKeys);
     entries.push(...regionEntries);
     order += regionEntries.length;
   }
@@ -460,7 +498,13 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
  */
 export function regionPokemonToEntries(
   regionPokemon: RawRegionPokemon,
-  startOrder = 0
+  startOrder = 0,
+  /** The root species id and its gendered-form-key set, used only to detect
+   * whether this region form has a female counterpart hiding in the root
+   * species' assetForms (see Sneasel/HISUIAN in pokemonToEntries) — if so,
+   * this male row gets the ♂ symbol so it doesn't look unmarked next to her. */
+  rootSpeciesId?: string,
+  genderedFormKeys?: Set<string>
 ): CatalogEntry[] {
   const speciesName = regionPokemon.names.English;
   const region = regionFromFormId(regionPokemon.formId);
@@ -468,9 +512,11 @@ export function regionPokemonToEntries(
   let order = startOrder;
 
   if (regionPokemon.assets) {
+    const regionSuffix = rootSpeciesId ? regionPokemon.formId.replace(`${rootSpeciesId}_`, '') : null;
+    const isGenderedForm = !!regionSuffix && !!genderedFormKeys?.has(`${regionSuffix}|`);
     const base = {
       ...baseFields(regionPokemon, speciesName),
-      name: speciesName,
+      name: isGenderedForm ? `${speciesName} ♂` : speciesName,
       region,
       form: null,
       costume: null,
@@ -482,8 +528,20 @@ export function regionPokemonToEntries(
     order += assetEntries.length;
   }
 
+  // "_S" region forms are pokemon-go-api's way of modeling Shadow Pokemon,
+  // which this app doesn't track (see the top-level filter in
+  // pokemonToEntries); skipped here too in case a future data update nests
+  // one under a regional variant instead of the top-level regionForms.
   for (const nestedRegionForm of Object.values(regionPokemon.regionForms)) {
-    const nestedEntries = regionPokemonToEntries(nestedRegionForm, order);
+    if (nestedRegionForm.formId.endsWith('_S')) {
+      continue;
+    }
+    const nestedEntries = regionPokemonToEntries(
+      nestedRegionForm,
+      order,
+      rootSpeciesId,
+      genderedFormKeys
+    );
     entries.push(...nestedEntries);
     order += nestedEntries.length;
   }
