@@ -1,0 +1,86 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable, Subject, tap } from 'rxjs';
+import { ProgressEntry } from '@go-gather/shared';
+import { environment } from '../../../environments/environment';
+import { StorageService } from './storage.service';
+
+export interface UserSettings {
+  showShiny: boolean;
+  showRegional: boolean;
+  showAlternate: boolean;
+  showGender: boolean;
+}
+
+const DEFAULT_SETTINGS: UserSettings = {
+  showShiny: true,
+  showRegional: true,
+  showAlternate: true,
+  showGender: true,
+};
+
+@Injectable({
+  providedIn: 'root',
+})
+export class UserDataService {
+  private entryStates = new Map<string, boolean>();
+  private userSettings: UserSettings = DEFAULT_SETTINGS;
+  private _userSettingsChange$ = new Subject<UserSettings>();
+
+  constructor(
+    private http: HttpClient,
+    private storageService: StorageService
+  ) {
+    this.userSettings = this.storageService.getSettings() ?? DEFAULT_SETTINGS;
+  }
+
+  loadProgress(): Observable<ProgressEntry[]> {
+    return this.http.get<ProgressEntry[]>(`${environment.apiBaseUrl}/api/progress`).pipe(
+      tap(progress => {
+        this.entryStates = new Map(progress.map(p => [p.catalogEntryId, p.caught]));
+      })
+    );
+  }
+
+  updateUserSettings(modifiedSettings: Partial<UserSettings>, emitChange = true): void {
+    this.userSettings = { ...this.userSettings, ...modifiedSettings };
+    this.storageService.setSettings(this.userSettings);
+
+    if (emitChange) {
+      this._userSettingsChange$.next(this.userSettings);
+    }
+  }
+
+  listenForUserSettingsChanges(): Observable<UserSettings> {
+    return this._userSettingsChange$.asObservable();
+  }
+
+  getUserSettings(): UserSettings {
+    return this.userSettings;
+  }
+
+  setEntryState(catalogEntryId: string, caught: boolean): void {
+    this.entryStates.set(catalogEntryId, caught);
+
+    this.http
+      .put(`${environment.apiBaseUrl}/api/progress/${catalogEntryId}`, { caught })
+      .subscribe({
+        error: err => {
+          console.error(`Failed to save progress for ${catalogEntryId}`, err);
+        },
+      });
+  }
+
+  toggleEntryState(catalogEntryId: string): void {
+    const currentState = this.entryStates.get(catalogEntryId);
+    this.setEntryState(catalogEntryId, !currentState);
+  }
+
+  getItemState(catalogEntryId: string): boolean {
+    return this.entryStates.get(catalogEntryId) ?? false;
+  }
+
+  getAllEntryStates(): Map<string, boolean> {
+    return new Map(this.entryStates);
+  }
+}

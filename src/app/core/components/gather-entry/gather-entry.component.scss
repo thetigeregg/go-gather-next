@@ -1,0 +1,90 @@
+:host {
+  display: flex;
+  justify-content: center;
+  width: 100px;
+  flex: 1;
+}
+
+.gather-entry-card:not(.caught) {
+  &::before {
+    border-color: #c4c4c4;
+  }
+}
+
+.gather-entry-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: none;
+  background: none;
+  padding: 0 6px;
+  margin: 0;
+  cursor: pointer;
+  position: relative;
+  width: 100%;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:hover::before {
+    animation: borderExpand 2s infinite linear;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 105%;
+    height: 96%;
+    border: 3px solid var(--primary-300);
+    border-radius: var(--border-radius);
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+
+  .gather-entry-card-header {
+    height: 22px;
+    line-height: 1.4rem;
+    padding-top: 10px;
+    margin-bottom: var(--spacing-2x);
+
+    &.hide-name {
+      visibility: hidden;
+    }
+  }
+
+  .gather-entry-card-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .gather-entry-card-footer {
+    margin-top: var(--spacing-1x);
+
+    ::ng-deep {
+      > p-selectbutton {
+        > .p-selectbutton {
+          > .p-button {
+            padding: var(--spacing-1x) var(--spacing-3x);
+          }
+        }
+      }
+    }
+  }
+}
+
+@keyframes borderExpand {
+  0%,
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -45%) scale(1);
+  }
+
+  50% {
+    opacity: 0.5;
+    transform: translate(-50%, -45%) scale(1.05);
+  }
+}

@@ -1,0 +1,14 @@
+build
+coverage
+node_modules
+.vscode
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode
+/extensions.json
+.history
+.angular/cache
+dist
+server/dist
+server/data

@@ -1,0 +1,17 @@
+::ng-deep {
+  p-dialog {
+    .p-dialog.p-component {
+      width: 800px;
+
+      .p-dialog-content {
+        display: flex;
+        flex-direction: column;
+      }
+    }
+  }
+}
+
+app-search-string:not(:last-child),
+app-multi-search-string:not(:last-child) {
+  margin-bottom: var(--spacing-2x);
+}

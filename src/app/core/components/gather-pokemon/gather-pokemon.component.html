@@ -1,0 +1,29 @@
+<p-card class="gather-poke-card">
+  <ng-template pTemplate="header">
+    <div class="gather-poke-card-header-container">
+      <span class="gather-poke-header">{{ speciesGroup.speciesName }}</span>
+      <span class="gather-poke-subheader">- #{{ speciesGroup.dexNr }}</span>
+    </div>
+  </ng-template>
+
+  <p-divider />
+
+  <ng-template pTemplate="content">
+    <div class="poke-entry-list">
+      @for (
+        entry of speciesGroup.entries;
+        track entry.id;
+        let entryCount = $count, lastEntry = $last, firstEntry = $first
+      ) {
+        <app-gather-entry
+          [entry]="entry"
+          [speciesName]="speciesGroup.speciesName"
+          [userSettings]="userSettings"
+          [ngClass]="{
+            'has-next-entry': entryCount > 0 && !lastEntry,
+            'has-previous-entry': entryCount > 0 && !firstEntry,
+          }"></app-gather-entry>
+      }
+    </div>
+  </ng-template>
+</p-card>

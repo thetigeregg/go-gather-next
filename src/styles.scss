@@ -1,0 +1,30 @@
+@import 'primeng/resources/themes/lara-light-amber/theme.css';
+@import 'primeng/resources/primeng.css';
+@import 'primeicons/primeicons.css';
+
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+}
+
+:root {
+  --border-width: 1px;
+  --border-color: #e5e7eb;
+  --border-style: solid;
+
+  --border-right: var(--border-width) var(--border-color) var(--border-style);
+  --border-left: var(--border-width) var(--border-color) var(--border-style);
+
+  --base-spacing: 8px;
+
+  --spacing-1x: calc(var(--base-spacing) * 1);
+  --spacing-2x: calc(var(--base-spacing) * 2);
+  --spacing-3x: calc(var(--base-spacing) * 3);
+  --spacing-4x: calc(var(--base-spacing) * 4);
+
+  --spacing-half: calc(var(--base-spacing) / 2);
+  --spacing-quarter: calc(var(--base-spacing) / 4);
+}

@@ -1,0 +1,33 @@
+<p-dialog
+  header="Search Strings"
+  draggable="false"
+  resizable="false"
+  dismissableMask="true"
+  [modal]="true"
+  [(visible)]="visible"
+  (onHide)="dialogHidden()"
+  focusOnShow="false">
+  <ng-template pTemplate="content">
+    @if (defaultConfig) {
+      <app-search-string [config]="defaultConfig"></app-search-string>
+    }
+
+    @if (shinyConfig) {
+      <app-search-string [config]="shinyConfig"></app-search-string>
+    }
+
+    @if (altRegionConfigs) {
+      <app-multi-search-string
+        [configs]="altRegionConfigs"
+        groupName="Alternate Region Search Strings">
+      </app-multi-search-string>
+    }
+
+    @if (genderConfigs) {
+      <app-multi-search-string
+        [configs]="genderConfigs"
+        groupName="Gender Search Strings">
+      </app-multi-search-string>
+    }
+  </ng-template>
+</p-dialog>

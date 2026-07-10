@@ -1,0 +1,29 @@
+:host {
+  width: 100%;
+  height: 100%;
+
+  ::ng-deep {
+    > p-panel {
+      > .p-panel.p-component {
+        > .p-panel-header {
+          background-color: var(--primary-300);
+          border-color: var(--primary-color);
+          color: var(--primary-color-text);
+        }
+        > .p-toggleable-content {
+          > .p-panel-content {
+            border-color: var(--primary-color);
+            padding: var(--spacing-2x);
+          }
+        }
+      }
+    }
+  }
+}
+
+.poke-list {
+  display: flex;
+  gap: var(--spacing-2x);
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}

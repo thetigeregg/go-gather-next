@@ -1,0 +1,11 @@
+<p-panel [header]="generation.generationName">
+  <ng-template pTemplate="content">
+    <div class="poke-list">
+      @for (speciesGroup of generation.speciesList; track speciesGroup.speciesId) {
+        <app-gather-pokemon
+          [speciesGroup]="speciesGroup"
+          [userSettings]="userSettings"></app-gather-pokemon>
+      }
+    </div>
+  </ng-template>
+</p-panel>

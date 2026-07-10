@@ -1,0 +1,22 @@
+<main class="main">
+  <p-toolbar>
+    <div class="p-toolbar-group-start">GO Gather</div>
+    <div class="p-toolbar-group-end"></div>
+  </p-toolbar>
+
+  <div class="main-content">
+    <div class="main-grid-container">
+      @for (generation of generationToPokemonMap; track generation.generationName) {
+        <app-poke-group [generation]="generation" [userSettings]="userSettings"></app-poke-group>
+      }
+    </div>
+
+    <app-side-menu></app-side-menu>
+  </div>
+
+  <p-scrollTop
+    target="window"
+    threshold="300"
+    icon="pi pi-angle-double-up"
+    styleClass="main-jump" />
+</main>

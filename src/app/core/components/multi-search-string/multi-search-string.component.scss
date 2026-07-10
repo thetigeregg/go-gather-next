@@ -1,0 +1,37 @@
+.multi-search-string {
+  border: 1px solid var(--primary-200);
+  border-radius: var(--border-radius);
+  padding: var(--spacing-2x);
+
+  .search-string-header {
+    padding-bottom: var(--spacing-2x);
+    padding-top: var(--spacing-1x);
+
+    span {
+      font-weight: bold;
+    }
+  }
+
+  .configs-container {
+    border: 1px solid var(--surface-200);
+    border-radius: var(--border-radius);
+
+    ::ng-deep {
+      p-divider {
+        .p-divider {
+          margin: 0;
+        }
+      }
+    }
+
+    app-search-string {
+      margin-bottom: var(--spacing-2x);
+
+      ::ng-deep {
+        .search-string-container {
+          border: none;
+        }
+      }
+    }
+  }
+}

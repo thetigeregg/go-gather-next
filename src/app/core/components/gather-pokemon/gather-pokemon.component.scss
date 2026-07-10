@@ -1,0 +1,50 @@
+:host {
+  ::ng-deep {
+    .gather-poke-card {
+      width: 100%;
+      > .p-card.p-component {
+        padding: var(--spacing-2x);
+        background-color: var(--highlight-bg);
+
+        > .p-card-body {
+          padding: 0;
+
+          > .p-card-content {
+            padding: 8px 0 0 0;
+
+            > p-divider {
+              .p-divider {
+                margin: 0;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+.gather-poke-card {
+  .gather-poke-card-header-container {
+    display: flex;
+    justify-content: flex-start;
+    padding-bottom: var(--spacing-1x);
+
+    .gather-poke-header {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+
+    .gather-poke-subheader {
+      font-weight: 400;
+      color: #6b7280;
+    }
+  }
+
+  .poke-entry-list {
+    display: flex;
+    gap: var(--spacing-2x);
+    flex-wrap: wrap;
+  }
+}

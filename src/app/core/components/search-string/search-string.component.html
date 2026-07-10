@@ -1,0 +1,32 @@
+<div class="search-string-container">
+  <div class="search-string-header">
+    <label for="search-string">{{ config.name }}</label>
+    <p-button
+      label="Copy"
+      icon="pi pi-copy"
+      size="small"
+      [cdkCopyToClipboard]="config.value"
+      (cdkCopyToClipboardCopied)="showCopyToast()" />
+  </div>
+
+  <p-accordion (activeIndexChange)="accordionChange($event)">
+    <p-accordionTab
+      header="{{ expanded ? 'Hide' : 'Show' }} search string"
+      [selected]="false">
+      <textarea
+        id="search-string"
+        pInputTextarea
+        [autoResize]="true"
+        variant="filled"
+        [disabled]="true"
+        rows="1"
+        [value]="config.value"></textarea>
+    </p-accordionTab>
+  </p-accordion>
+
+  <p-toast
+    preventOpenDuplicates="true"
+    key="copy"
+    position="center"
+    styleClass="copy-toast" />
+</div>

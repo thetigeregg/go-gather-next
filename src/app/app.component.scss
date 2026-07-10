@@ -1,0 +1,36 @@
+:host {
+  main {
+    ::ng-deep {
+      > p-toolbar {
+        .p-toolbar {
+          border-radius: 0;
+
+          > .p-toolbar-group-start {
+            font-size: 1.3rem;
+          }
+        }
+      }
+
+      .main-jump {
+        background-color: var(--primary-300);
+        left: 50%;
+        transform: translateX(-50%);
+      }
+    }
+  }
+}
+
+.main-content {
+  padding: var(--spacing-2x);
+  display: flex;
+  margin-right: 200px;
+
+  .main-grid-container {
+    grid-template-columns: 1fr;
+    display: grid;
+    gap: var(--spacing-2x);
+    place-content: stretch;
+    place-items: center;
+    width: 100%;
+  }
+}

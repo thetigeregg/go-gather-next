@@ -1,0 +1,38 @@
+<button
+  class="gather-entry-card"
+  (click)="entryCardClicked($event)"
+  [ngClass]="{ caught: caught }">
+  <div
+    class="gather-entry-card-header"
+    [ngClass]="{ 'hide-name': entry.name === speciesName }">
+    @if (
+      (userSettings.showGender || userSettings.showRegional || userSettings.showAlternate) &&
+      entry.name !== speciesName
+    ) {
+      {{ entry.name }}
+    }
+  </div>
+
+  <div class="gather-entry-card-content">
+    @if (entry.imgUrl) {
+      <p-image
+        [src]="entry.imgUrl"
+        width="100"
+        alt="Sprite of {{ entry.name }}"
+        loading="lazy" />
+    }
+  </div>
+
+  <div class="gather-entry-card-footer">
+    <p-selectButton
+      [options]="caughtButtonOptions"
+      [(ngModel)]="caughtButtonSelections"
+      (onChange)="onCaughtButtonOptionClick($event)"
+      optionValue="value"
+      multiple="true">
+      <ng-template let-item pTemplate>
+        <i [class]="item.icon"></i>
+      </ng-template>
+    </p-selectButton>
+  </div>
+</button>
