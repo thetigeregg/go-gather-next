@@ -1,7 +1,7 @@
 :host {
   display: flex;
   justify-content: center;
-  width: 100px;
+  width: 120px;
   flex: 1;
 }
 
@@ -45,10 +45,17 @@
   }
 
   .gather-entry-card-header {
-    height: 22px;
-    line-height: 1.4rem;
+    min-height: 22px;
+    line-height: 1.2rem;
     padding-top: 10px;
     margin-bottom: var(--spacing-2x);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-word;
+    font-size: 0.85rem;
 
     &.hide-name {
       visibility: hidden;
