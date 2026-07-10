@@ -16,7 +16,9 @@ export class ExcludedPatternsDialogComponent {
 
   @Input() set visible(newVisible: boolean) {
     if (newVisible) {
-      this.patterns = [...this.userDataService.getUserSettings().excludedNamePatterns];
+      const userSettings = this.userDataService.getUserSettings();
+      this.patterns = [...userSettings.excludedNamePatterns];
+      this.dexNumbers = userSettings.excludedDexNumbers.map(String);
     }
 
     this._visible = newVisible;
@@ -29,11 +31,20 @@ export class ExcludedPatternsDialogComponent {
   @Output() hide = new EventEmitter<void>();
 
   patterns: string[] = [];
+  dexNumbers: string[] = [];
 
   constructor(private userDataService: UserDataService) {}
 
   patternsChanged(): void {
     this.userDataService.updateUserSettings({ excludedNamePatterns: this.patterns });
+  }
+
+  dexNumbersChanged(): void {
+    // Non-numeric entries (e.g. a stray typo) are dropped rather than
+    // stored, so the exclusion filter never has to guard against them.
+    this.dexNumbers = this.dexNumbers.filter(value => /^\d+$/.test(value.trim()));
+    const excludedDexNumbers = this.dexNumbers.map(Number);
+    this.userDataService.updateUserSettings({ excludedDexNumbers });
   }
 
   dialogHidden(): void {

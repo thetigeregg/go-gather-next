@@ -13,6 +13,9 @@ export interface UserSettings {
   showGender: boolean;
   /** Case-insensitive regex patterns; any entry whose name matches one is hidden. */
   excludedNamePatterns: string[];
+  /** National dex numbers to hide entirely — e.g. species pokemon-go-api
+   * lists but Niantic hasn't actually released in-game yet. */
+  excludedDexNumbers: number[];
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -22,6 +25,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   showAlternate: true,
   showGender: true,
   excludedNamePatterns: ['\\(Copy \\d{4}\\)'],
+  excludedDexNumbers: [],
 };
 
 @Injectable({

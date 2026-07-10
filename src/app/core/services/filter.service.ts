@@ -24,8 +24,13 @@ export class FilterService {
   groupPokemonByGeneration(userSettings: UserSettings): Generation[] {
     const excludedPatterns = this.compileExcludedPatterns(userSettings.excludedNamePatterns);
 
+    const excludedDexNumbers = new Set(userSettings.excludedDexNumbers);
+
     const inPokedex = this.pokeDataService.catalog.filter(
-      entry => entry.pokedexType === userSettings.pokedexType && !this.isExcludedByName(entry, excludedPatterns)
+      entry =>
+        entry.pokedexType === userSettings.pokedexType &&
+        !excludedDexNumbers.has(entry.dexNr) &&
+        !this.isExcludedByName(entry, excludedPatterns)
     );
 
     // Some species (e.g. Burmy, Cherrim) have no "plain" entry at all — every

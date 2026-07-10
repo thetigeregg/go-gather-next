@@ -19,5 +19,16 @@
       placeholder="Add a pattern..."
       styleClass="excluded-patterns-chips"
       [addOnBlur]="true" />
+
+    <p class="excluded-patterns-hint">
+      National dex numbers to hide entirely — useful for species pokemon-go-api lists that
+      Niantic hasn't actually released in-game yet, e.g. <code>493</code> for Arceus.
+    </p>
+    <p-chips
+      [(ngModel)]="dexNumbers"
+      (ngModelChange)="dexNumbersChanged()"
+      placeholder="Add a dex number..."
+      styleClass="excluded-patterns-chips"
+      [addOnBlur]="true" />
   </ng-template>
 </p-dialog>
