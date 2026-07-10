@@ -10,19 +10,27 @@
 
   <ng-template pTemplate="content">
     <div class="poke-entry-list">
-      @for (
-        entry of speciesGroup.entries;
-        track entry.id;
-        let entryCount = $count, lastEntry = $last, firstEntry = $first
-      ) {
-        <app-gather-entry
-          [entry]="entry"
-          [speciesName]="speciesGroup.speciesName"
-          [userSettings]="userSettings"
-          [ngClass]="{
-            'has-next-entry': entryCount > 0 && !lastEntry,
-            'has-previous-entry': entryCount > 0 && !firstEntry,
-          }"></app-gather-entry>
+      @for (row of entryRows; track $index; let lastRow = $last) {
+        <div class="poke-entry-row">
+          @for (
+            entry of row;
+            track entry.id;
+            let entryCount = $count, lastEntry = $last, firstEntry = $first
+          ) {
+            <app-gather-entry
+              [entry]="entry"
+              [speciesName]="speciesGroup.speciesName"
+              [userSettings]="userSettings"
+              [ngClass]="{
+                'has-next-entry': entryCount > 0 && !lastEntry,
+                'has-previous-entry': entryCount > 0 && !firstEntry,
+              }"></app-gather-entry>
+          }
+        </div>
+
+        @if (!lastRow) {
+          <p-divider styleClass="poke-entry-row-divider" />
+        }
       }
     </div>
   </ng-template>

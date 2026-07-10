@@ -21,6 +21,17 @@
         }
       }
     }
+
+    .poke-entry-row-divider {
+      // Inset from the panel's left/right edges rather than spanning full
+      // width, per the "shouldn't touch the walls" requirement.
+      width: calc(100% - #{var(--spacing-4x)});
+      margin: 0 auto !important;
+
+      &.p-divider-horizontal:before {
+        border-top-color: var(--primary-color);
+      }
+    }
   }
 }
 
@@ -43,6 +54,12 @@
   }
 
   .poke-entry-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2x);
+  }
+
+  .poke-entry-row {
     display: flex;
     gap: var(--spacing-2x);
     flex-wrap: wrap;

@@ -2,9 +2,16 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
+import { CatalogEntry } from '@go-gather/shared';
 import { GatherEntryComponent } from '../gather-entry/gather-entry.component';
 import { SpeciesGroup } from '../../services/filter.service';
 import { UserSettings } from '../../services/user-data.service';
+
+// Entries wrap into fixed-size rows (rather than flex-wrap's fluid,
+// width-dependent wrapping) so a real divider element can be rendered
+// between rows — CSS can't reliably target "the boundary between wrapped
+// rows" when the number of items per row changes with container width.
+const ENTRIES_PER_ROW = 5;
 
 @Component({
   selector: 'app-gather-pokemon',
@@ -14,6 +21,28 @@ import { UserSettings } from '../../services/user-data.service';
   styleUrl: './gather-pokemon.component.scss',
 })
 export class GatherPokemonComponent {
-  @Input() speciesGroup!: SpeciesGroup;
+  private _speciesGroup!: SpeciesGroup;
   @Input() userSettings!: UserSettings;
+
+  entryRows: CatalogEntry[][] = [];
+
+  @Input()
+  set speciesGroup(value: SpeciesGroup) {
+    this._speciesGroup = value;
+    this.entryRows = this.chunkIntoRows(value.entries, ENTRIES_PER_ROW);
+  }
+
+  get speciesGroup(): SpeciesGroup {
+    return this._speciesGroup;
+  }
+
+  private chunkIntoRows(entries: CatalogEntry[], rowSize: number): CatalogEntry[][] {
+    const rows: CatalogEntry[][] = [];
+
+    for (let i = 0; i < entries.length; i += rowSize) {
+      rows.push(entries.slice(i, i + rowSize));
+    }
+
+    return rows;
+  }
 }
