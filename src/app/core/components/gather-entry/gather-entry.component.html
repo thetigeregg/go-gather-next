@@ -4,7 +4,8 @@
   [ngClass]="{ caught: caught }">
   <div
     class="gather-entry-card-header"
-    [ngClass]="{ 'hide-name': entry.name === speciesName }">
+    [ngClass]="{ 'hide-name': entry.name === speciesName }"
+    [title]="entry.name !== speciesName ? entry.name : null">
     @if (
       (userSettings.showGender || userSettings.showRegional || userSettings.showAlternate) &&
       entry.name !== speciesName
