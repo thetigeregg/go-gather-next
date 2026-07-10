@@ -45,7 +45,11 @@
   }
 
   .gather-entry-card-header {
-    min-height: 22px;
+    // Fixed (not min-) height reserving exactly the 2-line clamp below, so
+    // every card in a row is the same height regardless of name length —
+    // a min-height here would let each card grow to fit its own text,
+    // leaving short-named siblings shorter than wrapped-name ones.
+    height: calc(1.2rem * 2 + 10px);
     line-height: 1.2rem;
     padding-top: 10px;
     margin-bottom: var(--spacing-2x);
