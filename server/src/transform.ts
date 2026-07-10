@@ -50,20 +50,25 @@ export interface RawRegionPokemon {
 }
 
 /**
- * The pokemon-go-api region form keys look like "VULPIX_ALOLA". The region
- * name is the trailing segment; matching against the known Region enum
- * values (rather than trying to parse every key format) keeps this
- * resilient to forms that aren't a recognized real-world region.
+ * The pokemon-go-api region form keys look like "VULPIX_ALOLA",
+ * "GROWLITHE_HISUIAN", "DARMANITAN_GALARIAN_STANDARD". The spelling of the
+ * region segment is inconsistent (ALOLA vs GALARIAN vs HISUIAN vs PALDEA),
+ * so matching a fixed suffix list against `formId` (as an earlier version of
+ * this function did) silently misses forms like "HISUIAN" that don't match
+ * the suffix "HISUI". Matching against these known region tokens anywhere in
+ * the id is resilient to the inconsistent spelling.
  */
-const REGION_SUFFIXES: [suffix: string, region: Region][] = [
+const REGION_TOKENS: [token: string, region: Region][] = [
   ['ALOLA', 'alola' as Region],
+  ['GALARIAN', 'galar' as Region],
   ['GALAR', 'galar' as Region],
+  ['HISUIAN', 'hisui' as Region],
   ['HISUI', 'hisui' as Region],
   ['PALDEA', 'paldea' as Region],
 ];
 
 export function regionFromFormId(formId: string): Region | null {
-  const match = REGION_SUFFIXES.find(([suffix]) => formId.endsWith(suffix));
+  const match = REGION_TOKENS.find(([token]) => formId.includes(token));
   return match ? match[1] : null;
 }
 
@@ -248,13 +253,20 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
       continue;
     }
 
-    // A handful of species (Vulpix, Raichu, Meowth, ...) also list their
-    // regional variant as a plain `form` here (e.g. form: "ALOLA") pointing
-    // at the same sprite already covered, with correct region metadata, by
-    // `regionForms`. Skip these shadow copies so the regional row (which
-    // carries its own dexNr/types/stats) is the single source for that
-    // variant instead of a second row with the base species' stats.
-    if (assetForm.form && regionFromFormId(assetForm.form)) {
+    // A large number of species (Vulpix, Raichu, Meowth, Growlithe, Tauros,
+    // Darmanitan, ...) also list their regional variant(s) as a plain `form`
+    // here (e.g. form: "ALOLA", "HISUIAN", "GALARIAN_ZEN") pointing at the
+    // same sprite already covered, with correct region metadata (own
+    // dexNr/types/stats), by `regionForms`. Detect this by checking whether
+    // any `regionForms` key for this species actually starts with this
+    // assetForm's `form` value, rather than merely "looks region-like" —
+    // a small number of forms (e.g. Hisuian Sliggoo/Goodra) share a
+    // region-sounding name but have NO corresponding `regionForms` entry,
+    // making the assetForms copy the only real row for that variant.
+    const isShadowedByRegionForm =
+      !!assetForm.form &&
+      Object.keys(pokemon.regionForms).some(key => key.startsWith(`${pokemon.id}_${assetForm.form}`));
+    if (isShadowedByRegionForm) {
       continue;
     }
 
