@@ -183,9 +183,18 @@ function assetFormToEntries(
   speciesName: string,
   region: Region | null,
   assetForm: RawAssetForm,
-  startOrder: number
+  startOrder: number,
+  genderedFormKeys: Set<string>
 ): CatalogEntry[] {
-  const displayName = formDisplayName(speciesName, assetForm.form, assetForm.costume);
+  const formKey = `${assetForm.form ?? ''}|${assetForm.costume ?? ''}`;
+  const isGenderedForm = genderedFormKeys.has(formKey);
+  const displayName = formDisplayName(
+    speciesName,
+    assetForm.form,
+    assetForm.costume,
+    isGenderedForm,
+    assetForm.isFemale
+  );
 
   const base = {
     ...baseFields(pokemon, speciesName),
@@ -241,18 +250,57 @@ function megaEvolutionToEntries(
 function formDisplayName(
   speciesName: string,
   form: string | null,
-  costume: string | null
+  costume: string | null,
+  isGenderedForm: boolean,
+  isFemale: boolean
 ): string {
   const suffix = form ?? costume;
-  if (!suffix) {
-    return speciesName;
+  const baseName = suffix
+    ? `${speciesName} (${readableFormLabel(suffix)})`
+    : speciesName;
+
+  // Matches the previous (PokeAPI-based) app's convention: when a form comes
+  // in both male and female sprites, every entry in that pair gets the
+  // matching gender symbol appended — not just the female one — so male and
+  // female look visually distinct even when they'd otherwise share a name.
+  if (!isGenderedForm) {
+    return baseName;
   }
-  const readable = suffix
+  return `${baseName} ${isFemale ? '♀' : '♂'}`;
+}
+
+function readableFormLabel(suffix: string): string {
+  return suffix
     .toLowerCase()
     .split('_')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
-  return `${speciesName} (${readable})`;
+}
+
+/**
+ * Returns the `form|costume` keys for which pokemon-go-api lists both a male
+ * (isFemale: false) and female (isFemale: true) assetForms entry — e.g.
+ * Politoed's plain form (form: null, costume: null) or Venusaur's "Jan 2020
+ * Noevolve" costume both come in gendered pairs, while most other forms are
+ * male-only. Only entries in these pairs need the gender symbol; entries for
+ * a form/costume that only ever appears as one gender don't have anything to
+ * visually disambiguate from.
+ */
+function findGenderedFormKeys(assetForms: RawAssetForm[]): Set<string> {
+  const gendersByFormKey = new Map<string, Set<boolean>>();
+
+  for (const assetForm of assetForms) {
+    const key = `${assetForm.form ?? ''}|${assetForm.costume ?? ''}`;
+    const genders = gendersByFormKey.get(key) ?? new Set<boolean>();
+    genders.add(assetForm.isFemale);
+    gendersByFormKey.set(key, genders);
+  }
+
+  return new Set(
+    Array.from(gendersByFormKey.entries())
+      .filter(([, genders]) => genders.size > 1)
+      .map(([key]) => key)
+  );
 }
 
 /**
@@ -266,12 +314,19 @@ function formDisplayName(
 export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
   const speciesName = pokemon.names.English;
   const entries: CatalogEntry[] = [];
+  const genderedFormKeys = findGenderedFormKeys(pokemon.assetForms);
   let order = 0;
 
   if (pokemon.assets) {
+    // The plain-form male sprite lives on `pokemon.assets` directly rather
+    // than as an assetForms entry (see isRedundantWithBaseForm below); its
+    // female counterpart, when it exists, arrives as a separate `form: null,
+    // costume: null, isFemale: true` assetForms entry named via
+    // `assetFormToEntries`. Both need the gender symbol when paired.
+    const isPlainFormGendered = genderedFormKeys.has('|');
     const base = {
       ...baseFields(pokemon, speciesName),
-      name: speciesName,
+      name: formDisplayName(speciesName, null, null, isPlainFormGendered, false),
       region: null,
       form: null,
       costume: null,
@@ -319,7 +374,14 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
       continue;
     }
 
-    const formEntries = assetFormToEntries(pokemon, speciesName, null, assetForm, order);
+    const formEntries = assetFormToEntries(
+      pokemon,
+      speciesName,
+      null,
+      assetForm,
+      order,
+      genderedFormKeys
+    );
     entries.push(...formEntries);
     order += formEntries.length;
   }
