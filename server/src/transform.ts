@@ -467,16 +467,6 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
   }
 
   for (const regionForm of Object.values(pokemon.regionForms)) {
-    // pokemon-go-api models Shadow Pokemon as a "_S"-suffixed regionForms
-    // entry (e.g. Raikou/Entei/Suicune dex 243-245), but the source data is
-    // unreliable here — most species' shadow art is missing, leaving an
-    // indistinguishable duplicate of the base form. Since Shadow forms
-    // aren't tracked by this app at all, they're dropped unconditionally
-    // rather than only when the sprite happens to be a duplicate.
-    if (regionForm.formId.endsWith('_S')) {
-      continue;
-    }
-
     const regionEntries = regionPokemonToEntries(regionForm, order, pokemon.id, genderedFormKeys);
     entries.push(...regionEntries);
     order += regionEntries.length;
@@ -514,9 +504,18 @@ export function regionPokemonToEntries(
   if (regionPokemon.assets) {
     const regionSuffix = rootSpeciesId ? regionPokemon.formId.replace(`${rootSpeciesId}_`, '') : null;
     const isGenderedForm = !!regionSuffix && !!genderedFormKeys?.has(`${regionSuffix}|`);
+    // "_S" region forms are pokemon-go-api's modeling of Apex Shadow
+    // Pokemon — a small set of Legendary raid bosses (Raikou/Entei/Suicune/
+    // Unown/Lugia/Ho-Oh/Latias/Latios) with a stronger, permanent Shadow
+    // form distinct from ordinary Shadow Pokemon (which this app doesn't
+    // track at all and aren't modeled this way in the source data). These
+    // are real, separately-catchable variants worth tracking even where
+    // pokemon-go-api hasn't published unique art for them yet.
+    const isApexShadowForm = regionPokemon.formId.endsWith('_S');
+    const displayName = isApexShadowForm ? `Apex Shadow ${speciesName}` : speciesName;
     const base = {
       ...baseFields(regionPokemon, speciesName),
-      name: isGenderedForm ? `${speciesName} ♂` : speciesName,
+      name: isGenderedForm ? `${displayName} ♂` : displayName,
       region,
       form: null,
       costume: null,
@@ -528,14 +527,7 @@ export function regionPokemonToEntries(
     order += assetEntries.length;
   }
 
-  // "_S" region forms are pokemon-go-api's way of modeling Shadow Pokemon,
-  // which this app doesn't track (see the top-level filter in
-  // pokemonToEntries); skipped here too in case a future data update nests
-  // one under a regional variant instead of the top-level regionForms.
   for (const nestedRegionForm of Object.values(regionPokemon.regionForms)) {
-    if (nestedRegionForm.formId.endsWith('_S')) {
-      continue;
-    }
     const nestedEntries = regionPokemonToEntries(
       nestedRegionForm,
       order,
