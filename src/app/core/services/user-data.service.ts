@@ -11,6 +11,8 @@ export interface UserSettings {
   showRegional: boolean;
   showAlternate: boolean;
   showGender: boolean;
+  /** Case-insensitive regex patterns; any entry whose name matches one is hidden. */
+  excludedNamePatterns: string[];
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -19,6 +21,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   showRegional: true,
   showAlternate: true,
   showGender: true,
+  excludedNamePatterns: ['\\(Copy \\d{4}\\)'],
 };
 
 @Injectable({

@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { MenuModule } from 'primeng/menu';
 import { MenuItem, TooltipOptions } from 'primeng/api';
 import { PokedexType } from '@go-gather/shared';
+import { ExcludedPatternsDialogComponent } from '../excluded-patterns-dialog/excluded-patterns-dialog.component';
 import { SearchStringsDialogComponent } from '../search-strings-dialog/search-strings-dialog.component';
 import { UserDataService, UserSettings } from '../../services/user-data.service';
 
@@ -14,7 +15,7 @@ const POKEDEX_TYPE_LABELS: Record<PokedexType, string> = {
 @Component({
   selector: 'app-side-menu',
   standalone: true,
-  imports: [MenuModule, SearchStringsDialogComponent],
+  imports: [MenuModule, SearchStringsDialogComponent, ExcludedPatternsDialogComponent],
   templateUrl: './side-menu.component.html',
   styleUrl: './side-menu.component.scss',
 })
@@ -22,6 +23,7 @@ export class SideMenuComponent {
   pokedexTypeItems: MenuItem[] = [];
   menuItems: MenuItem[] = [];
   showSearchStringsDialog = false;
+  showExcludedPatternsDialog = false;
 
   constructor(private userDataService: UserDataService) {
     const userSettings = this.userDataService.getUserSettings();
@@ -118,6 +120,11 @@ export class SideMenuComponent {
             label: 'Search Strings',
             icon: 'pi pi-search',
             command: () => (this.showSearchStringsDialog = true),
+          },
+          {
+            label: 'Excluded Patterns',
+            icon: 'pi pi-filter-slash',
+            command: () => (this.showExcludedPatternsDialog = true),
           },
         ],
       },

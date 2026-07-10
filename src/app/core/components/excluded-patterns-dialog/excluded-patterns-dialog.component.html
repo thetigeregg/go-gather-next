@@ -1,0 +1,23 @@
+<p-dialog
+  header="Excluded Patterns"
+  draggable="false"
+  resizable="false"
+  dismissableMask="true"
+  [modal]="true"
+  [(visible)]="visible"
+  (onHide)="dialogHidden()"
+  focusOnShow="false">
+  <ng-template pTemplate="content">
+    <p class="excluded-patterns-hint">
+      Pokemon whose name matches any pattern below are hidden from the list. Patterns are
+      case-insensitive regular expressions, e.g. <code>\(Copy \d&#123;4&#125;\)</code> hides
+      "(Copy 2019)".
+    </p>
+    <p-chips
+      [(ngModel)]="patterns"
+      (ngModelChange)="patternsChanged()"
+      placeholder="Add a pattern..."
+      styleClass="excluded-patterns-chips"
+      [addOnBlur]="true" />
+  </ng-template>
+</p-dialog>

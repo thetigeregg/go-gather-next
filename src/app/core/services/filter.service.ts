@@ -22,8 +22,13 @@ export class FilterService {
   constructor(private pokeDataService: PokeDataService) {}
 
   groupPokemonByGeneration(userSettings: UserSettings): Generation[] {
+    const excludedPatterns = this.compileExcludedPatterns(userSettings.excludedNamePatterns);
+
     const visibleEntries = this.pokeDataService.catalog.filter(
-      entry => entry.pokedexType === userSettings.pokedexType && this.isEntryVisible(entry, userSettings)
+      entry =>
+        entry.pokedexType === userSettings.pokedexType &&
+        this.isEntryVisible(entry, userSettings) &&
+        !this.isExcludedByName(entry, excludedPatterns)
     );
 
     const speciesGroups = this.groupBySpecies(visibleEntries);
@@ -62,6 +67,25 @@ export class FilterService {
     }
 
     return true;
+  }
+
+  /**
+   * Invalid regex patterns (e.g. a user mid-typing an unclosed group) are
+   * dropped rather than thrown, so a malformed pattern can't blank out the
+   * whole catalog while it's being edited.
+   */
+  private compileExcludedPatterns(patterns: string[]): RegExp[] {
+    return patterns.flatMap(pattern => {
+      try {
+        return [new RegExp(pattern, 'i')];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  private isExcludedByName(entry: CatalogEntry, excludedPatterns: RegExp[]): boolean {
+    return excludedPatterns.some(pattern => pattern.test(entry.name));
   }
 
   private groupBySpecies(entries: CatalogEntry[]): SpeciesGroup[] {
