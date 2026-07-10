@@ -13,6 +13,14 @@ import { UserSettings } from '../../services/user-data.service';
 // rows" when the number of items per row changes with container width.
 const ENTRIES_PER_ROW = 5;
 
+export interface EntryRow {
+  entries: CatalogEntry[];
+  /** False when every entry in this row shares the species' plain name
+   * (e.g. a row of just the base + shiny forms) — lets the header collapse
+   * instead of reserving blank space no card in the row will ever fill. */
+  hasNamedEntry: boolean;
+}
+
 @Component({
   selector: 'app-gather-pokemon',
   standalone: true,
@@ -24,23 +32,27 @@ export class GatherPokemonComponent {
   private _speciesGroup!: SpeciesGroup;
   @Input() userSettings!: UserSettings;
 
-  entryRows: CatalogEntry[][] = [];
+  entryRows: EntryRow[] = [];
 
   @Input()
   set speciesGroup(value: SpeciesGroup) {
     this._speciesGroup = value;
-    this.entryRows = this.chunkIntoRows(value.entries, ENTRIES_PER_ROW);
+    this.entryRows = this.chunkIntoRows(value.entries, value.speciesName, ENTRIES_PER_ROW);
   }
 
   get speciesGroup(): SpeciesGroup {
     return this._speciesGroup;
   }
 
-  private chunkIntoRows(entries: CatalogEntry[], rowSize: number): CatalogEntry[][] {
-    const rows: CatalogEntry[][] = [];
+  private chunkIntoRows(entries: CatalogEntry[], speciesName: string, rowSize: number): EntryRow[] {
+    const rows: EntryRow[] = [];
 
     for (let i = 0; i < entries.length; i += rowSize) {
-      rows.push(entries.slice(i, i + rowSize));
+      const rowEntries = entries.slice(i, i + rowSize);
+      rows.push({
+        entries: rowEntries,
+        hasNamedEntry: rowEntries.some(entry => entry.name !== speciesName),
+      });
     }
 
     return rows;

@@ -19,6 +19,10 @@ const SPRITE_PLACEHOLDER_URL = '/sprite-placeholder.png';
 export class GatherEntryComponent {
   @Input() userSettings!: UserSettings;
   @Input() speciesName!: string;
+  /** Whether any sibling in this card's row has a distinct form name — if
+   * none do, the header can collapse instead of reserving blank space for
+   * text that will never appear in this row. */
+  @Input() reserveNameSpace = true;
   _entry!: CatalogEntry;
   caught = false;
   spriteSrc = SPRITE_PLACEHOLDER_URL;

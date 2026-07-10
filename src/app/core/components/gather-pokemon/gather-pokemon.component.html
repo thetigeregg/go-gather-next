@@ -13,7 +13,7 @@
       @for (row of entryRows; track $index; let lastRow = $last) {
         <div class="poke-entry-row">
           @for (
-            entry of row;
+            entry of row.entries;
             track entry.id;
             let entryCount = $count, lastEntry = $last, firstEntry = $first
           ) {
@@ -21,6 +21,7 @@
               [entry]="entry"
               [speciesName]="speciesGroup.speciesName"
               [userSettings]="userSettings"
+              [reserveNameSpace]="row.hasNamedEntry"
               [ngClass]="{
                 'has-next-entry': entryCount > 0 && !lastEntry,
                 'has-previous-entry': entryCount > 0 && !firstEntry,
