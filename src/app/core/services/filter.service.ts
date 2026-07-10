@@ -24,11 +24,20 @@ export class FilterService {
   groupPokemonByGeneration(userSettings: UserSettings): Generation[] {
     const excludedPatterns = this.compileExcludedPatterns(userSettings.excludedNamePatterns);
 
-    const visibleEntries = this.pokeDataService.catalog.filter(
-      entry =>
-        entry.pokedexType === userSettings.pokedexType &&
-        this.isEntryVisible(entry, userSettings) &&
-        !this.isExcludedByName(entry, excludedPatterns)
+    const inPokedex = this.pokeDataService.catalog.filter(
+      entry => entry.pokedexType === userSettings.pokedexType && !this.isExcludedByName(entry, excludedPatterns)
+    );
+
+    // Some species (e.g. Burmy, Cherrim) have no "plain" entry at all — every
+    // entry has a form/region. Hiding "Alternate Forms" would otherwise wipe
+    // out the whole species with nothing left to show, so that toggle only
+    // applies to species that actually have a formless entry to fall back to.
+    const speciesWithPlainEntry = new Set(
+      inPokedex.filter(entry => !entry.form && !entry.costume).map(entry => entry.speciesId)
+    );
+
+    const visibleEntries = inPokedex.filter(entry =>
+      this.isEntryVisible(entry, userSettings, speciesWithPlainEntry.has(entry.speciesId))
     );
 
     const speciesGroups = this.groupBySpecies(visibleEntries);
@@ -49,16 +58,20 @@ export class FilterService {
       }));
   }
 
-  private isEntryVisible(entry: CatalogEntry, userSettings: UserSettings): boolean {
+  private isEntryVisible(
+    entry: CatalogEntry,
+    userSettings: UserSettings,
+    speciesHasPlainEntry: boolean
+  ): boolean {
     if (entry.isShiny && !userSettings.showShiny) {
       return false;
     }
 
-    if (entry.region && !userSettings.showRegional) {
+    if (entry.region && !userSettings.showRegional && speciesHasPlainEntry) {
       return false;
     }
 
-    if ((entry.form || entry.costume) && !userSettings.showAlternate) {
+    if ((entry.form || entry.costume) && !userSettings.showAlternate && speciesHasPlainEntry) {
       return false;
     }
 

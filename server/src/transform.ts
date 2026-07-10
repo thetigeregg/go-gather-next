@@ -302,6 +302,64 @@ function readableFormLabel(suffix: string): string {
     .join(' ');
 }
 
+interface BaseFormDuplicate {
+  name: string;
+  form: string | null;
+  region: Region | null;
+}
+
+/**
+ * Finds the named assetForms/regionForms entry (if any) whose sprite is
+ * identical to `pokemon.assets` — the same duplicate later skipped further
+ * down in pokemonToEntries's assetForms/regionForms loops. Used so the
+ * surviving base row can carry that entry's name/form/region instead of
+ * defaulting to the bare species name, which would otherwise silently lose
+ * the only place that named this variant (e.g. Cherrim's base row losing
+ * "Overcast Form" once the literal duplicate card is removed).
+ */
+function findBaseFormDuplicate(pokemon: RawPokemon): BaseFormDuplicate | null {
+  const baseImage = pokemon.assets?.image;
+  if (!baseImage) {
+    return null;
+  }
+
+  // `regionForms` is checked first: some species (Giratina) list the SAME
+  // duplicate under both `assetForms` and `regionForms`, and the latter
+  // carries a proper API-authored name ("Giratina (Altered Forme)") where
+  // `assetForms` only has a bare suffix ("ALTERED") to build a generic
+  // "Species (Suffix)" name from — preferring it keeps this base row's name
+  // consistent with its sibling row's naming style (e.g. "Origin Forme").
+  const matchingRegionForm = Object.values(pokemon.regionForms).find(
+    rf => rf.assets?.image === baseImage
+  );
+  if (matchingRegionForm) {
+    return {
+      name: matchingRegionForm.names.English,
+      form: null,
+      region: regionFromFormId(matchingRegionForm.formId),
+    };
+  }
+
+  const matchingAssetForm = pokemon.assetForms.find(
+    af => !af.isFemale && af.image === baseImage && (af.form || af.costume)
+  );
+  if (matchingAssetForm) {
+    return {
+      name: formDisplayName(
+        pokemon.names.English,
+        matchingAssetForm.form,
+        matchingAssetForm.costume,
+        false,
+        false
+      ),
+      form: matchingAssetForm.form,
+      region: null,
+    };
+  }
+
+  return null;
+}
+
 /**
  * Returns the `form|costume` keys for which pokemon-go-api lists both a male
  * (isFemale: false) and female (isFemale: true) assetForms entry — e.g.
@@ -398,6 +456,14 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
   let order = 0;
 
   if (pokemon.assets) {
+    // Some species' base sprite is also explicitly listed as one of their
+    // named forms (Cherrim's "Overcast Form", Shellos/Gastrodon's "West
+    // Sea", ...) — those duplicate assetForms/regionForms entries are
+    // dropped further down to avoid a duplicate card, but that means this
+    // base row IS that named form, not a nameless "default" — so it should
+    // carry that name/form/region rather than just the bare species name.
+    const matchingDuplicate = findBaseFormDuplicate(pokemon);
+
     // The plain-form male sprite lives on `pokemon.assets` directly rather
     // than as an assetForms entry (see isRedundantWithBaseForm below); its
     // female counterpart, when it exists, arrives as a separate `form: null,
@@ -406,9 +472,11 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
     const isPlainFormGendered = genderedFormKeys.has('|');
     const base = {
       ...baseFields(pokemon, speciesName),
-      name: formDisplayName(speciesName, null, null, isPlainFormGendered, false),
-      region: null,
-      form: null,
+      name: matchingDuplicate
+        ? matchingDuplicate.name
+        : formDisplayName(speciesName, null, null, isPlainFormGendered, false),
+      region: matchingDuplicate?.region ?? null,
+      form: matchingDuplicate?.form ?? null,
       costume: null,
       isBaseForm: true,
       pokedexType: 'regular' as PokedexType,
@@ -427,13 +495,31 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
   const orderedAssetForms = groupAdjacentByFormAndGender(pokemon.assetForms);
 
   for (const assetForm of orderedAssetForms) {
-    // Some species list a male assetForms entry with no form/costume that
-    // is byte-for-byte the same variant as the top-level `assets` (e.g.
-    // Bulbasaur's assetForms includes a plain entry duplicating pm1.icon.png).
-    // It carries no information the base-form row doesn't already have, so
-    // skip it to avoid a duplicate catalog id.
-    const isRedundantWithBaseForm =
-      !assetForm.form && !assetForm.costume && !assetForm.isFemale;
+    // Some species list a male assetForms entry that is byte-for-byte the
+    // same variant as the top-level `assets` — either a plain entry with no
+    // form/costume at all (e.g. Bulbasaur's assetForms duplicating
+    // pm1.icon.png), or, for species whose *default* appearance is itself
+    // one of several explicitly named forms (Cherrim's "Overcast Form",
+    // Giratina's "Altered Forme", Shellos/Gastrodon's "West Sea", ...), a
+    // named assetForm whose sprite is identical to the base row's. Both
+    // carry no information the base-form row doesn't already have, so are
+    // skipped to avoid a duplicate catalog id — matched by sprite identity
+    // rather than only "no form/costume" to catch the named case too.
+    // Two independent ways an assetForm can be redundant with the base row:
+    // (1) structurally plain (no form/costume) — the base row already
+    // represents this exact variant regardless of sprite, e.g. Bulbasaur's
+    // plain duplicate; (2) sprite-identical to the base even though it DOES
+    // have a form name — e.g. Cherrim's "OVERCAST"/Giratina's "ALTERED",
+    // which are the species' default appearance listed both implicitly (as
+    // `pokemon.assets`) and explicitly. These are not interchangeable
+    // checks: some species (Giratina) have a THIRD, separate plain
+    // assetForm whose sprite differs from the base (a lower-quality
+    // fallback image neither the base nor the named form use) — only
+    // case (1) catches that one, since its sprite doesn't match the base.
+    const isPlainDuplicate = !assetForm.form && !assetForm.costume && !assetForm.isFemale;
+    const isSpriteIdenticalToBase =
+      !assetForm.isFemale && !!pokemon.assets && assetForm.image === pokemon.assets.image;
+    const isRedundantWithBaseForm = isPlainDuplicate || isSpriteIdenticalToBase;
     if (isRedundantWithBaseForm) {
       continue;
     }
@@ -502,6 +588,18 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
   }
 
   for (const regionForm of Object.values(pokemon.regionForms)) {
+    // `regionForms` is also reused by pokemon-go-api for non-region "the
+    // species' own default form is one of several explicitly named forms"
+    // cases — e.g. Cherrim's CHERRIM_OVERCAST/CHERRIM_SUNNY, Shellos/
+    // Gastrodon's EAST_SEA/WEST_SEA. When one of these matches the base
+    // row's sprite exactly, it's the same variant duplicated, just via a
+    // different nesting than the assetForms case handled above.
+    const isSpriteIdenticalToBase =
+      !!pokemon.assets && regionForm.assets?.image === pokemon.assets.image;
+    if (isSpriteIdenticalToBase) {
+      continue;
+    }
+
     const regionEntries = regionPokemonToEntries(regionForm, order, pokemon.id, genderedFormKeys);
     entries.push(...regionEntries);
     order += regionEntries.length;
