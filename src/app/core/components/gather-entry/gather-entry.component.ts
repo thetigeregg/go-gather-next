@@ -7,6 +7,8 @@ import { SelectButtonChangeEvent, SelectButtonModule } from 'primeng/selectbutto
 import { CatalogEntry } from '@go-gather/shared';
 import { UserDataService, UserSettings } from '../../services/user-data.service';
 
+const SPRITE_PLACEHOLDER_URL = '/sprite-placeholder.png';
+
 @Component({
   selector: 'app-gather-entry',
   standalone: true,
@@ -19,10 +21,12 @@ export class GatherEntryComponent {
   @Input() speciesName!: string;
   _entry!: CatalogEntry;
   caught = false;
+  spriteSrc = SPRITE_PLACEHOLDER_URL;
 
   @Input()
   set entry(value: CatalogEntry) {
     this._entry = value;
+    this.spriteSrc = value.imgUrl || SPRITE_PLACEHOLDER_URL;
 
     this.caughtButtonOptions = [{ icon: this.getCaughtButtonIcon(), value: true }];
 
@@ -34,6 +38,10 @@ export class GatherEntryComponent {
 
   get entry(): CatalogEntry {
     return this._entry;
+  }
+
+  onSpriteError(): void {
+    this.spriteSrc = SPRITE_PLACEHOLDER_URL;
   }
 
   caughtButtonOptions: { icon: PrimeIcons; value: boolean }[] = [];

@@ -15,13 +15,12 @@
   </div>
 
   <div class="gather-entry-card-content">
-    @if (entry.imgUrl) {
-      <p-image
-        [src]="entry.imgUrl"
-        width="100"
-        alt="Sprite of {{ entry.name }}"
-        loading="lazy" />
-    }
+    <p-image
+      [src]="spriteSrc"
+      width="100"
+      alt="Sprite of {{ entry.name }}"
+      loading="lazy"
+      (onImageError)="onSpriteError()" />
   </div>
 
   <div class="gather-entry-card-footer">
