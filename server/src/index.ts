@@ -16,3 +16,12 @@ app
     app.log.error(err);
     process.exitCode = 1;
   });
+
+// Without this, `tsx watch` has no graceful way to stop the server on
+// restart (e.g. after a source file change) and has to force-kill it after
+// a multi-second timeout on every reload.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    app.close().finally(() => process.exit(0));
+  });
+}
