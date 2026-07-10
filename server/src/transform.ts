@@ -252,7 +252,24 @@ function megaEvolutionToEntries(
     pokedexType: 'mega' as PokedexType,
   };
 
-  return assetToEntries(base, mega.assets, false, startOrder);
+  // For most unreleased-in-game Mega forms (Mega Raichu, Mega Dragonite,
+  // Mega Mewtwo, ...), pokemon-go-api has no real art at all and
+  // `mega.assets` just falls back to the base species sprite. Kyogre and
+  // Groudon are the one exception: real Primal artwork exists, but it's
+  // filed under `assetForms` (form: "PRIMAL") rather than reflected in
+  // `megaEvolutions.assets` — using it here instead avoids a released,
+  // visually distinct form being shown with the wrong (base) sprite.
+  const formSuffix = mega.id.startsWith(`${pokemon.id}_`)
+    ? mega.id.slice(pokemon.id.length + 1)
+    : null;
+  const matchingAssetForm = formSuffix
+    ? pokemon.assetForms.find(af => af.form === formSuffix)
+    : undefined;
+  const assets = matchingAssetForm
+    ? { image: matchingAssetForm.image, shinyImage: matchingAssetForm.shinyImage }
+    : mega.assets;
+
+  return assetToEntries(base, assets, false, startOrder);
 }
 
 function formDisplayName(
@@ -366,6 +383,18 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
   const speciesName = pokemon.names.English;
   const entries: CatalogEntry[] = [];
   const genderedFormKeys = findGenderedFormKeys(pokemon.assetForms);
+  // The set of assetForms `form` values that megaEvolutionToEntries below
+  // will actually consume as its sprite source (its own suffix-matching
+  // logic mirrored here) — these must be shadowed from the regular dex,
+  // otherwise Kyogre/Groudon's real Primal art (filed under `assetForms`
+  // rather than reflected correctly in `megaEvolutions.assets`) would
+  // produce both a "mega" row (using the borrowed sprite) and a leftover
+  // "regular" row for the same assetForm.
+  const megaEvolutionFormSuffixes = new Set(
+    Object.keys(pokemon.megaEvolutions ?? {})
+      .filter(megaId => megaId.startsWith(`${pokemon.id}_`))
+      .map(megaId => megaId.slice(pokemon.id.length + 1))
+  );
   let order = 0;
 
   if (pokemon.assets) {
@@ -435,10 +464,16 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
       continue;
     }
 
-    // `assetForms` also lists MEGA/MEGA_X/MEGA_Y entries that duplicate the
-    // `megaEvolutions` object one-for-one (same sprite, less metadata).
-    // `megaEvolutionToEntries` below is the single source for these.
-    const isShadowedByMegaEvolution = !!assetForm.form && assetForm.form.startsWith('MEGA');
+    // `assetForms` also lists entries that duplicate a `megaEvolutions`
+    // entry one-for-one — Mega Venusaur's "MEGA", but also Primal
+    // Kyogre/Groudon's "PRIMAL" (megaEvolutionToEntries borrows this
+    // assetForm's sprite as its own, since `megaEvolutions.assets` for
+    // those two is a data gap pointing at the plain base sprite instead of
+    // real Primal art). Matched by `form` value against each mega's own
+    // suffix (mirroring megaEvolutionToEntries' lookup) rather than a fixed
+    // name pattern, since a species like Mewtwo has an unrelated "A" Armor
+    // form that must NOT be treated as a mega duplicate.
+    const isShadowedByMegaEvolution = !!assetForm.form && megaEvolutionFormSuffixes.has(assetForm.form);
     if (isShadowedByMegaEvolution) {
       continue;
     }
