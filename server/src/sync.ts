@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, initSchema } from './db.js';
@@ -22,8 +22,26 @@ function imageFilename(imgUrl: string): string {
   return imgUrl.split('/').pop()!;
 }
 
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sprites are immutable per filename (pokemon-go-api names each asset after
+ * its form/costume/shiny combination, e.g. pm3.fMEGA.s.icon.png, rather than
+ * reusing a filename across different art), so a file already on disk from a
+ * previous sync never needs to be re-downloaded.
+ */
 async function downloadImages(imgUrls: readonly string[]): Promise<void> {
   await mkdir(IMAGES_DIR, { recursive: true });
+
+  let downloaded = 0;
+  let skipped = 0;
 
   let cursor = 0;
   async function worker(): Promise<void> {
@@ -31,16 +49,24 @@ async function downloadImages(imgUrls: readonly string[]): Promise<void> {
       const url = imgUrls[cursor++];
       const filename = imageFilename(url);
       const dest = join(IMAGES_DIR, filename);
+
+      if (await fileExists(dest)) {
+        skipped++;
+        continue;
+      }
+
       const response = await fetch(url);
       if (!response.ok) {
         console.warn(`Skipping image (${response.status}): ${url}`);
         continue;
       }
       await writeFile(dest, Buffer.from(await response.arrayBuffer()));
+      downloaded++;
     }
   }
 
   await Promise.all(Array.from({ length: IMAGE_CONCURRENCY }, worker));
+  console.log(`Sprites: ${downloaded} downloaded, ${skipped} already cached.`);
 }
 
 function upsertCatalog(entries: ReturnType<typeof pokedexToEntries>): void {
