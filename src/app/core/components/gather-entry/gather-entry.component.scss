@@ -52,9 +52,9 @@
     // costume names (e.g. "Pikachu (Gotour 2023 Bandana Noevolve)") can
     // still exceed 3 lines at this width, so they fall back to a native
     // `title` tooltip (see template) rather than being silently lost.
-    height: calc(1.1rem * 3 + 10px);
+    height: calc(1.1rem * 3 + 18px);
     line-height: 1.1rem;
-    padding-top: 10px;
+    padding-top: 18px;
     margin-bottom: var(--spacing-2x);
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -94,11 +94,11 @@
   0%,
   100% {
     opacity: 1;
-    transform: translate(-50%, -45%) scale(1);
+    transform: translate(-50%, -46%) scale(1);
   }
 
   50% {
     opacity: 0.5;
-    transform: translate(-50%, -45%) scale(1.05);
+    transform: translate(-50%, -46%) scale(1.03);
   }
 }
