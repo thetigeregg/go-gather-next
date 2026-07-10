@@ -1,8 +1,11 @@
 :host {
   display: flex;
   justify-content: center;
-  width: 140px;
-  flex: 1;
+  // Fixed size, not grow/shrink: row length is now computed to exactly fit
+  // the panel's measured width (see gather-pokemon.component.ts), so cards
+  // render at their natural size instead of stretching to fill a row that's
+  // deliberately sized to have no leftover space.
+  flex: 0 0 140px;
 }
 
 .gather-entry-card:not(.caught) {

@@ -9,7 +9,7 @@
   <p-divider />
 
   <ng-template pTemplate="content">
-    <div class="poke-entry-list">
+    <div class="poke-entry-list" #entryList>
       @for (row of entryRows; track $index; let lastRow = $last) {
         <div class="poke-entry-row">
           @for (
