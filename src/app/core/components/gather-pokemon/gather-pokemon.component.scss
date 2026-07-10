@@ -23,10 +23,10 @@
     }
 
     .poke-entry-row-divider {
-      // Inset from the panel's left/right edges rather than spanning full
-      // width, per the "shouldn't touch the walls" requirement.
-      width: calc(100% - #{var(--spacing-4x)});
-      margin: 0 auto !important;
+      // Same width as the header/content divider above (`> p-divider { margin: 0 }`)
+      // — both stop at the card's own padding, which already keeps them off
+      // the panel's outer left/right edges.
+      margin: 0 !important;
 
       &.p-divider-horizontal:before {
         border-top-color: var(--primary-color);
