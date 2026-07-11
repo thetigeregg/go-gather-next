@@ -79,6 +79,12 @@ export type SearchTerm =
   | { kind: 'name'; value: string }
   | { kind: 'family'; value: string }
   | { kind: 'nickname'; value: string }
+  /** A user-defined tag (Settings > User Tags). Not real Pokemon GO search
+   * syntax — the game searches tags as plain quoted text, same as a nickname
+   * — but this app prefixes tags with "#" in generated search strings as a
+   * stylistic marker so a rendered query reads clearly as "this segment is
+   * one of my custom tags," distinct from a nickname/species name. */
+  | { kind: 'tag'; value: string }
   | { kind: 'region'; value: Region }
   | { kind: 'keyword'; value: SimpleKeyword }
   | { kind: 'type'; value: string }

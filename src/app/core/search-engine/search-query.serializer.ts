@@ -73,6 +73,8 @@ function serializeTerm(term: SearchTerm): string {
       return `+${term.value}`;
     case 'nickname':
       return `"${term.value}"`;
+    case 'tag':
+      return `"#${term.value}"`;
     case 'region':
       return term.value;
     case 'keyword':
