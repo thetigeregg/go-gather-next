@@ -44,10 +44,35 @@ export type Region =
   | 'hoenn'
   | 'sinnoh'
   | 'unova'
+  | 'kalos'
   | 'alola'
   | 'galar'
   | 'hisui'
   | 'paldea';
+
+/** The 18 standard Pokemon types, lowercase, as typed into the search bar
+ * (e.g. `dark`, `fire`) — used for the `type` term itself and for the
+ * move-type/weakness/super-effective terms, all of which take a type name
+ * as their value. */
+export type PokemonType =
+  | 'normal'
+  | 'fire'
+  | 'water'
+  | 'electric'
+  | 'grass'
+  | 'ice'
+  | 'fighting'
+  | 'poison'
+  | 'ground'
+  | 'flying'
+  | 'psychic'
+  | 'bug'
+  | 'rock'
+  | 'ghost'
+  | 'dragon'
+  | 'dark'
+  | 'steel'
+  | 'fairy';
 
 export type Gender = 'male' | 'female' | 'genderunknown';
 
@@ -71,7 +96,7 @@ export type AppraisalStars = 1 | 2 | 3 | 4;
 
 export type BuddyLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
-export type MegaLevel = 0 | 1 | 2 | 3;
+export type MegaLevel = 0 | 1 | 2 | 3 | 4;
 
 /** A single atomic search condition. Each variant maps to one line item from
  * the cheat sheet; `serialize` renders it to the exact string syntax. */

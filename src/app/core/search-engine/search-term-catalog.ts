@@ -1,6 +1,7 @@
 import { SearchTermData } from '@go-gather/shared';
 import {
   Gender,
+  PokemonType,
   Region,
   RaidOrigin,
   SimpleKeyword,
@@ -67,6 +68,7 @@ const REGIONS: Region[] = [
   'hoenn',
   'sinnoh',
   'unova',
+  'kalos',
   'alola',
   'galar',
   'hisui',
@@ -78,6 +80,30 @@ const GENDERS: Gender[] = ['male', 'female', 'genderunknown'];
 const SIZES: Size[] = ['xxs', 'xs', 'xl', 'xxl'];
 
 const RAID_ORIGINS: RaidOrigin[] = ['raid', 'remoteraid', 'megaraid', 'exraid', 'primalraid'];
+
+/** Shared across the `type`, `moveType`, `weakAgainst`, and
+ * `superEffectiveAgainst` term kinds, all of which take a Pokemon type name
+ * as their value — one canonical list rather than four separate ones. */
+const POKEMON_TYPES: PokemonType[] = [
+  'normal',
+  'fire',
+  'water',
+  'electric',
+  'grass',
+  'ice',
+  'fighting',
+  'poison',
+  'ground',
+  'flying',
+  'psychic',
+  'bug',
+  'rock',
+  'ghost',
+  'dragon',
+  'dark',
+  'steel',
+  'fairy',
+];
 
 /** One entry per `SearchTerm`/`SearchTermData` kind — the single source of
  * truth the preset editor reads to render its "add rule" picker, grouped by
@@ -95,7 +121,13 @@ export const TERM_CATALOG: TermCatalogEntry[] = [
     inputKind: 'keywordEnum',
     enumOptions: SIMPLE_KEYWORDS,
   },
-  { kind: 'type', label: 'Pokemon Type', category: 'Basic', inputKind: 'freeText' },
+  {
+    kind: 'type',
+    label: 'Pokemon Type',
+    category: 'Basic',
+    inputKind: 'enum',
+    enumOptions: POKEMON_TYPES,
+  },
   { kind: 'gender', label: 'Gender', category: 'Basic', inputKind: 'enum', enumOptions: GENDERS },
   { kind: 'size', label: 'Size', category: 'Numeric', inputKind: 'enum', enumOptions: SIZES },
   {
@@ -106,7 +138,13 @@ export const TERM_CATALOG: TermCatalogEntry[] = [
     enumOptions: RAID_ORIGINS,
   },
   { kind: 'move', label: 'Move (@move)', category: 'Moves', inputKind: 'freeText' },
-  { kind: 'moveType', label: 'Move Type (@type)', category: 'Moves', inputKind: 'freeText' },
+  {
+    kind: 'moveType',
+    label: 'Move Type (@type)',
+    category: 'Moves',
+    inputKind: 'enum',
+    enumOptions: POKEMON_TYPES,
+  },
   {
     kind: 'fastMoveType',
     label: 'Fast Move Type (@1type)',
@@ -131,13 +169,15 @@ export const TERM_CATALOG: TermCatalogEntry[] = [
     kind: 'weakAgainst',
     label: 'Weak Against Type (<type)',
     category: 'Moves',
-    inputKind: 'freeText',
+    inputKind: 'enum',
+    enumOptions: POKEMON_TYPES,
   },
   {
     kind: 'superEffectiveAgainst',
     label: 'Super Effective Against Type (>type)',
     category: 'Moves',
-    inputKind: 'freeText',
+    inputKind: 'enum',
+    enumOptions: POKEMON_TYPES,
   },
   {
     kind: 'numeric',
@@ -169,10 +209,10 @@ export const TERM_CATALOG: TermCatalogEntry[] = [
   },
   {
     kind: 'megaLevel',
-    label: 'Mega Level (0-3)',
+    label: 'Mega Level (0-4)',
     category: 'Numeric',
     inputKind: 'smallEnumNumber',
-    smallEnumRange: { min: 0, max: 3 },
+    smallEnumRange: { min: 0, max: 4 },
   },
   { kind: 'raw', label: 'Raw Search Text', category: 'Basic', inputKind: 'freeText' },
 ];
