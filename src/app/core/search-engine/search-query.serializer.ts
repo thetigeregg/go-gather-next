@@ -72,6 +72,10 @@ const NUMERIC_FIELD_PREFIX: Record<NumericField, string> = {
   dex: '',
   distance: 'distance',
   year: 'year',
+  candykm: 'candykm',
+  maxmove: 'maxmove',
+  maxguard: 'maxguard',
+  maxspirit: 'maxspirit',
 };
 
 function serializeTerm(term: SearchTerm): string {
@@ -81,7 +85,7 @@ function serializeTerm(term: SearchTerm): string {
     case 'family':
       return `+${term.value}`;
     case 'nickname':
-      return `"${term.value}"`;
+      return term.value;
     case 'tag':
       return `#${term.value}`;
     case 'hasTag':

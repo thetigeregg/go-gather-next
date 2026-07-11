@@ -13,6 +13,8 @@ export type SimpleKeyword =
   | 'eggsonly'
   | 'evolve'
   | 'evolvenew'
+  | 'evolvequest'
+  | 'fusion'
   | 'megaevolve'
   | 'gigantamax'
   | 'dynamax'
@@ -30,8 +32,13 @@ export type SimpleKeyword =
   | 'favorite'
   | 'gbl'
   | 'snapshot'
+  | 'research'
+  | 'rocket'
+  | 'candyxl'
   | 'locationbackground'
-  | 'specialbackground';
+  | 'specialbackground'
+  | 'background'
+  | 'adventureeffect';
 
 /** The cheat sheet only documents the original 7 regional keywords, but
  * Hisui/Paldea work as the same kind of region keyword in-game (just added
@@ -84,7 +91,17 @@ export type RaidOrigin = 'raid' | 'remoteraid' | 'megaraid' | 'exraid' | 'primal
  * the doc's range syntax (e.g. `cp10-50`, `cp-1500`, `10-`). */
 export type NumericValue = number | { min?: number; max?: number };
 
-export type NumericField = 'cp' | 'hp' | 'age' | 'dex' | 'distance' | 'year';
+export type NumericField =
+  | 'cp'
+  | 'hp'
+  | 'age'
+  | 'dex'
+  | 'distance'
+  | 'year'
+  | 'candykm'
+  | 'maxmove'
+  | 'maxguard'
+  | 'maxspirit';
 
 export type StatRatingField = 'hp' | 'attack' | 'defense';
 

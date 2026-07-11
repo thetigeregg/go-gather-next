@@ -41,6 +41,8 @@ const SIMPLE_KEYWORDS: SimpleKeyword[] = [
   'eggsonly',
   'evolve',
   'evolvenew',
+  'evolvequest',
+  'fusion',
   'megaevolve',
   'gigantamax',
   'dynamax',
@@ -58,8 +60,13 @@ const SIMPLE_KEYWORDS: SimpleKeyword[] = [
   'favorite',
   'gbl',
   'snapshot',
+  'research',
+  'rocket',
+  'candyxl',
   'locationbackground',
   'specialbackground',
+  'background',
+  'adventureeffect',
 ];
 
 const REGIONS: Region[] = [
@@ -182,10 +189,21 @@ export const TERM_CATALOG: TermCatalogEntry[] = [
   },
   {
     kind: 'numeric',
-    label: 'Numeric (CP/HP/Age/Dex/Distance/Year)',
+    label: 'Numeric (CP/HP/Age/Dex/Distance/Year/CandyKM/MaxMove/MaxGuard/MaxSpirit)',
     category: 'Numeric',
     inputKind: 'numericRange',
-    fieldOptions: ['cp', 'hp', 'age', 'dex', 'distance', 'year'],
+    fieldOptions: [
+      'cp',
+      'hp',
+      'age',
+      'dex',
+      'distance',
+      'year',
+      'candykm',
+      'maxmove',
+      'maxguard',
+      'maxspirit',
+    ],
   },
   {
     kind: 'statRating',
