@@ -32,13 +32,22 @@ export class SearchStringService {
 
   init(): void {
     const entryStates = this.userDataService.getAllEntryStates();
-    const { excludedNamePatterns, excludedDexNumbers } = this.userDataService.getUserSettings();
+    const { pokedexType, excludedNamePatterns, excludedDexNumbers } =
+      this.userDataService.getUserSettings();
 
     const excludedPatterns = this.compileExcludedPatterns(excludedNamePatterns);
     const excludedDexNumberSet = new Set(excludedDexNumbers);
 
+    // Without this, Mega/Gigantamax entries (which share the same speciesName
+    // and dexNr as their regular-dex counterpart, e.g. "Mega Venusaur" and
+    // "Venusaur (Gigantamax)" both have speciesName "Venusaur") leaked their
+    // species name into Regular-pokedex search strings whenever they were
+    // uncaught and non-excluded — even though the main grid only shows one
+    // pokedex type at a time and Excluded Patterns correctly filtered the
+    // regular-dex forms themselves.
     this.missingEntries = this.pokeDataService.catalog.filter(
       entry =>
+        entry.pokedexType === pokedexType &&
         !entryStates.get(entry.id) &&
         !excludedDexNumberSet.has(entry.dexNr) &&
         !this.isExcludedByName(entry, excludedPatterns)
