@@ -20,6 +20,7 @@ export class AppComponent implements OnInit {
 
   generationToPokemonMap: Generation[] = [];
   userSettings!: UserSettings;
+  headerText = '';
 
   constructor(
     private pokeDataService: PokeDataService,
@@ -35,6 +36,7 @@ export class AppComponent implements OnInit {
         this.generationToPokemonMap = this.filterService.groupPokemonByGeneration(
           this.userDataService.getUserSettings()
         );
+        this.updateHeaderText();
       }
     );
 
@@ -43,6 +45,7 @@ export class AppComponent implements OnInit {
       .pipe(tap(newUserSettings => (this.userSettings = newUserSettings)))
       .subscribe(userSettings => {
         this.generationToPokemonMap = this.filterService.groupPokemonByGeneration(userSettings);
+        this.updateHeaderText();
       });
 
     // Only "Uncaught Only" makes catch/uncatch actions change what's
@@ -52,6 +55,17 @@ export class AppComponent implements OnInit {
       if (this.userSettings.showUncaughtOnly) {
         this.generationToPokemonMap = this.filterService.groupPokemonByGeneration(this.userSettings);
       }
+      this.updateHeaderText();
     });
+  }
+
+  private updateHeaderText(): void {
+    const entries = this.generationToPokemonMap.flatMap(generation =>
+      generation.speciesList.flatMap(group => group.entries)
+    );
+    const total = entries.length;
+    const caught = entries.filter(entry => this.userDataService.getItemState(entry.id)).length;
+
+    this.headerText = `GO Gather (${caught}/${total})`;
   }
 }

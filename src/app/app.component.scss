@@ -2,6 +2,11 @@
   main {
     ::ng-deep {
       > p-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        display: block;
+
         .p-toolbar {
           border-radius: 0;
 
