@@ -3,7 +3,6 @@ import { DialogModule } from 'primeng/dialog';
 import { SearchStringComponent } from '../search-string/search-string.component';
 import { MultiSearchStringComponent } from '../multi-search-string/multi-search-string.component';
 import { SearchStringService } from '../../services/search-string.service';
-import { UserDataService } from '../../services/user-data.service';
 import { GeneralUtil } from '../../utils/general.util';
 
 export interface SearchStringConfig {
@@ -40,10 +39,7 @@ export class SearchStringsDialogComponent {
   genderConfigs: SearchStringConfig[] | null = null;
   altRegionConfigs: SearchStringConfig[] | null = null;
 
-  constructor(
-    private searchStringService: SearchStringService,
-    private userDataService: UserDataService
-  ) {}
+  constructor(private searchStringService: SearchStringService) {}
 
   init(): void {
     this.defaultConfig = null;
@@ -55,9 +51,14 @@ export class SearchStringsDialogComponent {
     this.createConfigs();
   }
 
+  /**
+   * Every category is always attempted regardless of the main grid's own
+   * Shiny Filter/Regional Forms/Gender Forms settings — Search Strings is a
+   * separate, deliberately exhaustive tool for finding what's uncaught, not
+   * a mirror of the current view. Each section still only renders if it
+   * actually has matching uncaught entries (the null/empty checks below).
+   */
   createConfigs(): void {
-    const userSettings = this.userDataService.getUserSettings();
-
     const defaultSearchString = this.searchStringService.getDefaultSearchString();
 
     if (defaultSearchString) {
@@ -67,79 +68,73 @@ export class SearchStringsDialogComponent {
       };
     }
 
-    if (userSettings.shinyFilter !== 'non-shiny') {
-      const shinySearchString = this.searchStringService.getShinySearchString();
+    const shinySearchString = this.searchStringService.getShinySearchString();
 
-      if (shinySearchString) {
-        this.shinyConfig = {
-          name: 'Shiny',
-          value: shinySearchString,
-        };
-      }
+    if (shinySearchString) {
+      this.shinyConfig = {
+        name: 'Shiny',
+        value: shinySearchString,
+      };
     }
 
-    if (userSettings.showGender) {
-      const genderConfigs: SearchStringConfig[] = [];
+    const genderConfigs: SearchStringConfig[] = [];
 
-      const defaultMaleSearchString = this.searchStringService.getDefaultMaleSearchString();
+    const defaultMaleSearchString = this.searchStringService.getDefaultMaleSearchString();
 
-      if (defaultMaleSearchString) {
-        genderConfigs.push({
-          name: 'Male (Non-Shiny)',
-          value: defaultMaleSearchString,
-        });
-      }
-
-      const defaultFemaleSearchString = this.searchStringService.getDefaultFemaleSearchString();
-
-      if (defaultFemaleSearchString) {
-        genderConfigs.push({
-          name: 'Female (Non-Shiny)',
-          value: defaultFemaleSearchString,
-        });
-      }
-
-      if (userSettings.shinyFilter !== 'non-shiny') {
-        const shinyMaleSearchString = this.searchStringService.getShinyMaleSearchString();
-
-        if (shinyMaleSearchString) {
-          genderConfigs.push({
-            name: 'Male (Shiny)',
-            value: shinyMaleSearchString,
-          });
-        }
-
-        const shinyFemaleSearchString = this.searchStringService.getShinyFemaleSearchString();
-
-        if (shinyFemaleSearchString) {
-          genderConfigs.push({
-            name: 'Female (Shiny)',
-            value: shinyFemaleSearchString,
-          });
-        }
-      }
-
-      this.genderConfigs = genderConfigs;
+    if (defaultMaleSearchString) {
+      genderConfigs.push({
+        name: 'Male (Non-Shiny)',
+        value: defaultMaleSearchString,
+      });
     }
 
-    if (userSettings.showRegional) {
-      const defaultAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings();
+    const defaultFemaleSearchString = this.searchStringService.getDefaultFemaleSearchString();
 
-      let allAltRegionConfigs = new Map([...defaultAltRegionConfigs]);
-
-      if (userSettings.shinyFilter !== 'non-shiny') {
-        const shinyAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings('shiny');
-
-        allAltRegionConfigs = new Map([...allAltRegionConfigs, ...shinyAltRegionConfigs]);
-      }
-
-      this.altRegionConfigs = Array.from(allAltRegionConfigs.entries()).map(
-        ([regionName, regionString]) => ({
-          name: GeneralUtil.capitalizeFirstLetter(regionName),
-          value: regionString,
-        })
-      );
+    if (defaultFemaleSearchString) {
+      genderConfigs.push({
+        name: 'Female (Non-Shiny)',
+        value: defaultFemaleSearchString,
+      });
     }
+
+    const shinyMaleSearchString = this.searchStringService.getShinyMaleSearchString();
+
+    if (shinyMaleSearchString) {
+      genderConfigs.push({
+        name: 'Male (Shiny)',
+        value: shinyMaleSearchString,
+      });
+    }
+
+    const shinyFemaleSearchString = this.searchStringService.getShinyFemaleSearchString();
+
+    if (shinyFemaleSearchString) {
+      genderConfigs.push({
+        name: 'Female (Shiny)',
+        value: shinyFemaleSearchString,
+      });
+    }
+
+    this.genderConfigs = genderConfigs;
+
+    const defaultAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings();
+    const shinyAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings('shiny');
+
+    // Both maps are keyed by the same region names (e.g. "alola"), so
+    // merging them directly into one Map would let the shiny entry silently
+    // overwrite the non-shiny one for every region that has both — losing
+    // the non-shiny alt-region string entirely. Building the config list
+    // from each map separately (with a distinguishing label) keeps both.
+    this.altRegionConfigs = [
+      ...Array.from(defaultAltRegionConfigs.entries()).map(([regionName, regionString]) => ({
+        name: GeneralUtil.capitalizeFirstLetter(regionName),
+        value: regionString,
+      })),
+      ...Array.from(shinyAltRegionConfigs.entries()).map(([regionName, regionString]) => ({
+        name: `${GeneralUtil.capitalizeFirstLetter(regionName)} (Shiny)`,
+        value: regionString,
+      })),
+    ];
   }
 
   dialogHidden(): void {

@@ -668,7 +668,16 @@ export function regionPokemonToEntries(
       : speciesName;
     const displayName = isApexShadowForm ? `Apex Shadow ${speciesName}` : fallbackName;
     const base = {
-      ...baseFields(regionPokemon, speciesName),
+      // `CatalogEntry.speciesName` must stay the plain root species name
+      // (e.g. "Maushold") even when this region form's own API-provided
+      // `names.English` is itself form-qualified (e.g. Maushold's
+      // MAUSHOLD_FAMILY_OF_THREE region form is named "Maushold (Family of
+      // Three)" by the API) — using the local `speciesName` here polluted
+      // `speciesName` with form-specific text, which then leaked into any
+      // consumer (like search-string generation) that groups/dedupes by
+      // species name. `rootSpeciesName` is only undefined at the top-level
+      // (non-recursive) call, where `speciesName` is already the root name.
+      ...baseFields(regionPokemon, rootSpeciesName ?? speciesName),
       name: isGenderedForm ? `${displayName} ♂` : displayName,
       region,
       form: null,

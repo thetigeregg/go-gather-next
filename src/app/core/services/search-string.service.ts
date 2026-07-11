@@ -32,8 +32,16 @@ export class SearchStringService {
 
   init(): void {
     const entryStates = this.userDataService.getAllEntryStates();
+    const { excludedNamePatterns, excludedDexNumbers } = this.userDataService.getUserSettings();
+
+    const excludedPatterns = this.compileExcludedPatterns(excludedNamePatterns);
+    const excludedDexNumberSet = new Set(excludedDexNumbers);
+
     this.missingEntries = this.pokeDataService.catalog.filter(
-      entry => !entryStates.get(entry.id)
+      entry =>
+        !entryStates.get(entry.id) &&
+        !excludedDexNumberSet.has(entry.dexNr) &&
+        !this.isExcludedByName(entry, excludedPatterns)
     );
   }
 
@@ -76,6 +84,25 @@ export class SearchStringService {
     return searchStrings;
   }
 
+  /**
+   * Invalid regex patterns (e.g. a user mid-typing an unclosed group) are
+   * dropped rather than thrown, matching FilterService's equivalent guard,
+   * so a malformed Excluded Patterns entry can't break search strings.
+   */
+  private compileExcludedPatterns(patterns: string[]): RegExp[] {
+    return patterns.flatMap(pattern => {
+      try {
+        return [new RegExp(pattern, 'i')];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  private isExcludedByName(entry: CatalogEntry, excludedPatterns: RegExp[]): boolean {
+    return excludedPatterns.some(pattern => pattern.test(entry.name));
+  }
+
   private getSearchString(
     desiredPalette: Palette,
     desiredGender: GenderFilter = 'genderless',
@@ -90,17 +117,20 @@ export class SearchStringService {
         return false;
       }
 
+      // CatalogEntry only ever tracks `isFemale` — there's no true "male"
+      // flag, so `entryGender` can only be 'female' or 'genderless'. "Male"
+      // and "genderless" both therefore mean the same thing here: not
+      // female. Requiring an exact 'male' match (as an earlier version of
+      // this check did) meant every entry got excluded whenever a "male"
+      // search string was requested, since entryGender could never equal
+      // 'male' — Male (Non-Shiny)/(Shiny) always returned null as a result.
       const entryGender: GenderFilter = entry.isFemale ? 'female' : 'genderless';
 
-      if (desiredGender === 'genderless' && entryGender === 'female') {
+      if (desiredGender === 'female' && entryGender !== 'female') {
         return false;
       }
 
-      if ((desiredGender === 'male' || desiredGender === 'female') && desiredGender !== entryGender) {
-        return false;
-      }
-
-      if (desiredGender !== 'female' && entryGender === 'female') {
+      if ((desiredGender === 'male' || desiredGender === 'genderless') && entryGender === 'female') {
         return false;
       }
 
