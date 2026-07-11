@@ -1,0 +1,42 @@
+::ng-deep {
+  p-dialog {
+    .p-dialog.p-component {
+      width: 800px;
+
+      .p-dialog-content {
+        display: flex;
+        flex-direction: column;
+      }
+    }
+  }
+}
+
+.settings-section-header {
+  margin-top: var(--spacing-2x);
+  margin-bottom: 0;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.settings-hint {
+  margin-top: 0;
+  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+}
+
+.settings-data-actions {
+  display: flex;
+  gap: var(--spacing-2x);
+}
+
+::ng-deep {
+  .settings-chips {
+    width: 100%;
+
+    .p-chips-multiple-container {
+      width: 100%;
+    }
+  }
+}

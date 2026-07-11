@@ -1,8 +1,8 @@
-import { Component, ViewChild, ElementRef } from '@angular/core';
+import { Component } from '@angular/core';
 import { MenuModule } from 'primeng/menu';
 import { MenuItem, TooltipOptions } from 'primeng/api';
-import { ExportBundle, PokedexType } from '@go-gather/shared';
-import { ExcludedPatternsDialogComponent } from '../excluded-patterns-dialog/excluded-patterns-dialog.component';
+import { PokedexType } from '@go-gather/shared';
+import { SettingsDialogComponent } from '../settings-dialog/settings-dialog.component';
 import { SearchStringsDialogComponent } from '../search-strings-dialog/search-strings-dialog.component';
 import { ShinyFilter, UserDataService, UserSettings } from '../../services/user-data.service';
 
@@ -21,24 +21,24 @@ const SHINY_FILTER_LABELS: Record<ShinyFilter, string> = {
 @Component({
   selector: 'app-side-menu',
   standalone: true,
-  imports: [MenuModule, SearchStringsDialogComponent, ExcludedPatternsDialogComponent],
+  imports: [MenuModule, SearchStringsDialogComponent, SettingsDialogComponent],
   templateUrl: './side-menu.component.html',
   styleUrl: './side-menu.component.scss',
 })
 export class SideMenuComponent {
-  @ViewChild('importFileInput') importFileInput?: ElementRef<HTMLInputElement>;
-
   pokedexTypeItems: MenuItem[] = [];
   shinyFilterItems: MenuItem[] = [];
   menuItems: MenuItem[] = [];
+  settingsMenuItems: MenuItem[] = [];
   showSearchStringsDialog = false;
-  showExcludedPatternsDialog = false;
+  showSettingsDialog = false;
 
   constructor(private userDataService: UserDataService) {
     const userSettings = this.userDataService.getUserSettings();
     this.setPokedexTypeItems(userSettings);
     this.setShinyFilterItems(userSettings);
     this.setMenuItems(userSettings);
+    this.setSettingsMenuItems();
   }
 
   private setPokedexType(pokedexType: PokedexType): void {
@@ -173,95 +173,22 @@ export class SideMenuComponent {
             icon: 'pi pi-search',
             command: () => (this.showSearchStringsDialog = true),
           },
-          {
-            label: 'Excluded Patterns',
-            icon: 'pi pi-filter-slash',
-            command: () => (this.showExcludedPatternsDialog = true),
-          },
-          {
-            label: 'Export Data',
-            icon: 'pi pi-download',
-            command: () => this.exportBundle(),
-          },
-          {
-            label: 'Import Data',
-            icon: 'pi pi-upload',
-            command: () => this.importFileInput?.nativeElement.click(),
-          },
         ],
       },
     ];
   }
 
-  private exportBundle(): void {
-    const bundle = this.userDataService.exportBundle();
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `go-gather-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-
-    URL.revokeObjectURL(url);
-  }
-
-  onImportFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-
-    if (!file) {
-      return;
-    }
-
-    file
-      .text()
-      .then(text => {
-        const bundle = this.parseExportBundle(JSON.parse(text));
-
-        this.userDataService.importBundle(bundle).subscribe({
-          next: () => {
-            const userSettings = this.userDataService.getUserSettings();
-            this.setPokedexTypeItems(userSettings);
-            this.setShinyFilterItems(userSettings);
-            this.setMenuItems(userSettings);
+  private setSettingsMenuItems(): void {
+    this.settingsMenuItems = [
+      {
+        items: [
+          {
+            label: 'Settings',
+            icon: 'pi pi-cog',
+            command: () => (this.showSettingsDialog = true),
           },
-          error: err => console.error('Failed to import data', err),
-        });
-      })
-      .catch(err => console.error('Failed to read import file', err));
-  }
-
-  /** Accepts either the current bundle format or a bare progress-entry array
-   * from before excluded patterns were included in exports, so an older
-   * backup file can still be imported. */
-  private parseExportBundle(parsed: unknown): ExportBundle {
-    if (Array.isArray(parsed)) {
-      return {
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        progress: parsed,
-        excludedNamePatterns: this.userDataService.getUserSettings().excludedNamePatterns,
-        excludedDexNumbers: this.userDataService.getUserSettings().excludedDexNumbers,
-      };
-    }
-
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      Array.isArray((parsed as ExportBundle).progress)
-    ) {
-      const bundle = parsed as ExportBundle;
-      return {
-        version: 1,
-        exportedAt: bundle.exportedAt ?? new Date().toISOString(),
-        progress: bundle.progress,
-        excludedNamePatterns: bundle.excludedNamePatterns ?? [],
-        excludedDexNumbers: bundle.excludedDexNumbers ?? [],
-      };
-    }
-
-    throw new Error('Unrecognized backup file format');
+        ],
+      },
+    ];
   }
 }

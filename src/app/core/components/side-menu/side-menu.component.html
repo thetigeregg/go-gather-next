@@ -2,16 +2,11 @@
   <p-menu [model]="pokedexTypeItems" styleClass="sidebar-menu pokedex-type-menu" />
   <p-menu [model]="shinyFilterItems" styleClass="sidebar-menu shiny-filter-menu" />
   <p-menu [model]="menuItems" styleClass="sidebar-menu options-menu" />
+  <p-menu [model]="settingsMenuItems" styleClass="sidebar-menu settings-menu" />
 </div>
 <app-search-strings-dialog
   [visible]="showSearchStringsDialog"
   (hide)="showSearchStringsDialog = false"></app-search-strings-dialog>
-<app-excluded-patterns-dialog
-  [visible]="showExcludedPatternsDialog"
-  (hide)="showExcludedPatternsDialog = false"></app-excluded-patterns-dialog>
-<input
-  #importFileInput
-  type="file"
-  accept="application/json"
-  hidden
-  (change)="onImportFileSelected($event)" />
+<app-settings-dialog
+  [visible]="showSettingsDialog"
+  (hide)="showSettingsDialog = false"></app-settings-dialog>

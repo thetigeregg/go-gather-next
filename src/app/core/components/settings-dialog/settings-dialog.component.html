@@ -1,5 +1,5 @@
 <p-dialog
-  header="Excluded Patterns"
+  header="Settings"
   draggable="false"
   resizable="false"
   dismissableMask="true"
@@ -8,7 +8,8 @@
   (onHide)="dialogHidden()"
   focusOnShow="false">
   <ng-template pTemplate="content">
-    <p class="excluded-patterns-hint">
+    <h4 class="settings-section-header">Excluded Patterns</h4>
+    <p class="settings-hint">
       Pokemon whose name matches any pattern below are hidden from the list. Patterns are
       case-insensitive regular expressions, e.g. <code>\(Copy \d&#123;4&#125;\)</code> hides
       "(Copy 2019)".
@@ -17,10 +18,10 @@
       [(ngModel)]="patterns"
       (ngModelChange)="patternsChanged()"
       placeholder="Add a pattern..."
-      styleClass="excluded-patterns-chips"
+      styleClass="settings-chips"
       [addOnBlur]="true" />
 
-    <p class="excluded-patterns-hint">
+    <p class="settings-hint">
       National dex numbers to hide entirely — useful for species pokemon-go-api lists that
       Niantic hasn't actually released in-game yet, e.g. <code>493</code> for Arceus.
     </p>
@@ -28,7 +29,19 @@
       [(ngModel)]="dexNumbers"
       (ngModelChange)="dexNumbersChanged()"
       placeholder="Add a dex number..."
-      styleClass="excluded-patterns-chips"
+      styleClass="settings-chips"
       [addOnBlur]="true" />
+
+    <h4 class="settings-section-header">Data</h4>
+    <div class="settings-data-actions">
+      <p-button label="Export Data" icon="pi pi-download" (onClick)="exportBundle()" />
+      <p-button label="Import Data" icon="pi pi-upload" (onClick)="triggerImport()" />
+    </div>
+    <input
+      #importFileInput
+      type="file"
+      accept="application/json"
+      hidden
+      (change)="onImportFileSelected($event)" />
   </ng-template>
 </p-dialog>
