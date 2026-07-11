@@ -8,4 +8,32 @@
     flex-direction: column;
     gap: 1rem;
   }
+
+  // `MenuItem.styleClass` lands directly on PrimeNG's own <li class="p-menuitem">
+  // element, outside this component's own template — ::ng-deep is required
+  // to reach it. Gives the currently-active checkbox/radio-style item (the
+  // ones whose icon is pi-check) the theme's amber accent instead of
+  // looking identical to the unselected options next to it.
+  ::ng-deep {
+    .menu-item-selected {
+      .p-menuitem-link {
+        background-color: var(--primary-300);
+
+        .p-menuitem-icon,
+        .p-menuitem-text {
+          color: var(--primary-color-text);
+          font-weight: 600;
+        }
+      }
+    }
+
+    // The inactive side of the same checkbox/radio-style items — a light
+    // gray background so it visually recedes next to the amber-highlighted
+    // selected one, rather than the two looking equally weighted.
+    .menu-item-disabled {
+      .p-menuitem-link {
+        background-color: #e0e0e0;
+      }
+    }
+  }
 }

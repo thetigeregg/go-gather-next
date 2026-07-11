@@ -56,11 +56,15 @@ export class SideMenuComponent {
     this.pokedexTypeItems = [
       {
         label: 'Pokedex',
-        items: pokedexTypes.map(pokedexType => ({
-          label: POKEDEX_TYPE_LABELS[pokedexType],
-          icon: `pi ${userSettings.pokedexType === pokedexType ? 'pi-check' : 'pi-circle'}`,
-          command: () => this.setPokedexType(pokedexType),
-        })),
+        items: pokedexTypes.map(pokedexType => {
+          const isSelected = userSettings.pokedexType === pokedexType;
+          return {
+            label: POKEDEX_TYPE_LABELS[pokedexType],
+            icon: `pi ${isSelected ? 'pi-check' : 'pi-circle'}`,
+            styleClass: isSelected ? 'menu-item-selected' : 'menu-item-disabled',
+            command: () => this.setPokedexType(pokedexType),
+          };
+        }),
       },
     ];
   }
@@ -80,11 +84,15 @@ export class SideMenuComponent {
     this.shinyFilterItems = [
       {
         label: 'Shiny Filter',
-        items: shinyFilters.map(shinyFilter => ({
-          label: SHINY_FILTER_LABELS[shinyFilter],
-          icon: `pi ${userSettings.shinyFilter === shinyFilter ? 'pi-check' : 'pi-circle'}`,
-          command: () => this.setShinyFilter(shinyFilter),
-        })),
+        items: shinyFilters.map(shinyFilter => {
+          const isSelected = userSettings.shinyFilter === shinyFilter;
+          return {
+            label: SHINY_FILTER_LABELS[shinyFilter],
+            icon: `pi ${isSelected ? 'pi-check' : 'pi-circle'}`,
+            styleClass: isSelected ? 'menu-item-selected' : 'menu-item-disabled',
+            command: () => this.setShinyFilter(shinyFilter),
+          };
+        }),
       },
     ];
   }
@@ -100,51 +108,55 @@ export class SideMenuComponent {
     this.setMenuItems(updatedSetting);
   }
 
+  private toggleMenuItem(
+    label: string,
+    settingKey: keyof UserSettings,
+    tooltipLabel: string,
+    userSettings: UserSettings
+  ): MenuItem {
+    const isOn = !!userSettings?.[settingKey];
+    return {
+      label,
+      icon: `pi ${isOn ? 'pi-check' : 'pi-times'}`,
+      styleClass: isOn ? 'menu-item-selected' : 'menu-item-disabled',
+      command: () => this.toggleSetting(settingKey),
+      tooltipOptions: {
+        tooltipLabel,
+        tooltipPosition: 'left',
+        tooltipEvent: 'hover',
+      } as TooltipOptions,
+    };
+  }
+
   private setMenuItems(userSettings: UserSettings): void {
     this.menuItems = [
       {
         label: 'Options',
         items: [
-          {
-            label: 'Uncaught Only',
-            icon: `pi ${userSettings?.showUncaughtOnly ? 'pi-check' : 'pi-times'}`,
-            command: () => this.toggleSetting('showUncaughtOnly'),
-            tooltipOptions: {
-              tooltipLabel: 'Hide Pokemon already marked caught',
-              tooltipPosition: 'left',
-              tooltipEvent: 'hover',
-            } as TooltipOptions,
-          },
-          {
-            label: 'Alternate Forms',
-            icon: `pi ${userSettings?.showAlternate ? 'pi-check' : 'pi-times'}`,
-            command: () => this.toggleSetting('showAlternate'),
-            tooltipOptions: {
-              tooltipLabel: 'Castform, Vivillon, etc',
-              tooltipPosition: 'left',
-              tooltipEvent: 'hover',
-            } as TooltipOptions,
-          },
-          {
-            label: 'Regional Forms',
-            icon: `pi ${userSettings?.showRegional ? 'pi-check' : 'pi-times'}`,
-            command: () => this.toggleSetting('showRegional'),
-            tooltipOptions: {
-              tooltipLabel: 'Galarian, Alolan, etc',
-              tooltipPosition: 'left',
-              tooltipEvent: 'hover',
-            } as TooltipOptions,
-          },
-          {
-            label: 'Gender Forms',
-            icon: `pi ${userSettings?.showGender ? 'pi-check' : 'pi-times'}`,
-            command: () => this.toggleSetting('showGender'),
-            tooltipOptions: {
-              tooltipLabel: 'Forms with gender differences',
-              tooltipPosition: 'left',
-              tooltipEvent: 'hover',
-            } as TooltipOptions,
-          },
+          this.toggleMenuItem(
+            'Uncaught Only',
+            'showUncaughtOnly',
+            'Hide Pokemon already marked caught',
+            userSettings
+          ),
+          this.toggleMenuItem(
+            'Alternate Forms',
+            'showAlternate',
+            'Castform, Vivillon, etc',
+            userSettings
+          ),
+          this.toggleMenuItem(
+            'Regional Forms',
+            'showRegional',
+            'Galarian, Alolan, etc',
+            userSettings
+          ),
+          this.toggleMenuItem(
+            'Gender Forms',
+            'showGender',
+            'Forms with gender differences',
+            userSettings
+          ),
         ],
       },
       {
