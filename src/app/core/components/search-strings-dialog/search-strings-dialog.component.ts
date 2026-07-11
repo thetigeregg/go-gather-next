@@ -102,6 +102,17 @@ export class SearchStringsDialogComponent {
       };
     }
 
+    // Mega/Gigantamax entries have no gender or regional-form dimension in
+    // this app's data model — the sections would otherwise render as a bare
+    // group header with nothing underneath (an empty configs array is
+    // truthy, so `@if (genderConfigs)`/`@if (altRegionConfigs)` in the
+    // template can't tell "no matches" apart from "not applicable" on their
+    // own). Leaving these `null` for Mega/Max hides the section entirely,
+    // same as if there were never a category to compute in the first place.
+    if (pokedexType !== 'regular') {
+      return;
+    }
+
     const genderConfigs: SearchStringConfig[] = [];
 
     const defaultMaleSearchString = this.searchStringService.getDefaultMaleSearchString();
