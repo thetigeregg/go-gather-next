@@ -65,6 +65,21 @@
   font-size: 0.85rem;
 }
 
+::ng-deep {
+  .preset-editor-remove-rule {
+    flex-shrink: 0;
+
+    .p-button-icon {
+      font-size: 1rem;
+      color: #dc3545;
+    }
+
+    &:not(:disabled):hover .p-button-icon {
+      color: #bb2d3b;
+    }
+  }
+}
+
 .preset-editor-group-actions {
   display: flex;
   gap: var(--spacing-2x);
