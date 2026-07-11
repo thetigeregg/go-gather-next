@@ -22,19 +22,6 @@ function toSearchRegion(region: RegionEnum): SearchRegion {
 })
 export class SearchStringService {
   private missingEntries: CatalogEntry[] = [];
-  private readonly excludes = [
-    '#shiny dex',
-    '#living dex',
-    'xxl',
-    'xxs',
-    'costume',
-    'spinda',
-    'unown',
-    'rotom',
-    'furfrou',
-    'larvesta',
-    'sinistea',
-  ];
 
   constructor(
     private userDataService: UserDataService,
@@ -227,16 +214,8 @@ export class SearchStringService {
 
     if (desiredCostume) {
       builder.add({ kind: 'keyword', value: 'costume' });
-    }
-
-    // "costume" is a real category now (see desiredCostume above), so it's
-    // excluded from the hardcoded suffix here to avoid contradicting a
-    // costume search string with its own `&!costume`, while still keeping
-    // costumes out of every other (non-costume) category's results.
-    const excludes = desiredCostume ? this.excludes.filter(value => value !== 'costume') : this.excludes;
-
-    for (const excludedValue of excludes) {
-      builder.addNegated({ kind: 'raw', value: excludedValue });
+    } else {
+      builder.addNegated({ kind: 'keyword', value: 'costume' });
     }
 
     return builder.build();
