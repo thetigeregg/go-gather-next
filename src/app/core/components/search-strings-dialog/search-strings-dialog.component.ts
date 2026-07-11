@@ -1,14 +1,28 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { DialogModule } from 'primeng/dialog';
+import { PokedexType } from '@go-gather/shared';
 import { SearchStringComponent } from '../search-string/search-string.component';
 import { MultiSearchStringComponent } from '../multi-search-string/multi-search-string.component';
 import { SearchStringService } from '../../services/search-string.service';
+import { UserDataService } from '../../services/user-data.service';
 import { GeneralUtil } from '../../utils/general.util';
 
 export interface SearchStringConfig {
   name: string;
   value: string;
 }
+
+const DEFAULT_LABELS: Record<PokedexType, string> = {
+  regular: 'Default (Non-Shiny)',
+  mega: 'Mega',
+  max: 'Max',
+};
+
+const SHINY_LABELS: Record<PokedexType, string> = {
+  regular: 'Shiny',
+  mega: 'Mega Shiny',
+  max: 'Max Shiny',
+};
 
 @Component({
   selector: 'app-search-strings-dialog',
@@ -39,7 +53,10 @@ export class SearchStringsDialogComponent {
   genderConfigs: SearchStringConfig[] | null = null;
   altRegionConfigs: SearchStringConfig[] | null = null;
 
-  constructor(private searchStringService: SearchStringService) {}
+  constructor(
+    private searchStringService: SearchStringService,
+    private userDataService: UserDataService
+  ) {}
 
   init(): void {
     this.defaultConfig = null;
@@ -57,13 +74,21 @@ export class SearchStringsDialogComponent {
    * separate, deliberately exhaustive tool for finding what's uncaught, not
    * a mirror of the current view. Each section still only renders if it
    * actually has matching uncaught entries (the null/empty checks below).
+   *
+   * The Default/Shiny section labels are chosen from whichever pokedex type
+   * is currently selected (Regular/Mega/Max) — SearchStringService.init()
+   * already scopes `missingEntries` to that same pokedex type, so "Default"
+   * wouldn't read correctly once it's actually a list of Mega/Gigantamax
+   * species names rather than regular-dex ones.
    */
   createConfigs(): void {
+    const { pokedexType } = this.userDataService.getUserSettings();
+
     const defaultSearchString = this.searchStringService.getDefaultSearchString();
 
     if (defaultSearchString) {
       this.defaultConfig = {
-        name: 'Default (Non-Shiny)',
+        name: DEFAULT_LABELS[pokedexType],
         value: defaultSearchString,
       };
     }
@@ -72,7 +97,7 @@ export class SearchStringsDialogComponent {
 
     if (shinySearchString) {
       this.shinyConfig = {
-        name: 'Shiny',
+        name: SHINY_LABELS[pokedexType],
         value: shinySearchString,
       };
     }
