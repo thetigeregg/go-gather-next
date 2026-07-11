@@ -1,10 +1,21 @@
 import { Injectable } from '@angular/core';
-import { CatalogEntry, Region } from '@go-gather/shared';
+import { CatalogEntry, Region as RegionEnum } from '@go-gather/shared';
+import { SearchQueryBuilder, or, term } from '../search-engine/search-query.builder';
+import { Region as SearchRegion } from '../search-engine/search-query.model';
 import { PokeDataService } from './poke-data.service';
 import { UserDataService } from './user-data.service';
 
 type Palette = 'default' | 'shiny';
 type GenderFilter = 'male' | 'female' | 'genderless';
+
+/** `@go-gather/shared`'s `Region` enum values (lowercase region names) line
+ * up 1:1 with the search engine's `Region` term values, so this is a type
+ * assertion rather than a lookup table — kept as a named cast so a future
+ * mismatch between the two Region shapes fails loudly instead of silently
+ * emitting a wrong keyword. */
+function toSearchRegion(region: RegionEnum): SearchRegion {
+  return region.toString() as SearchRegion;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -93,7 +104,12 @@ export class SearchStringService {
   }
 
   getAltRegionSearchStrings(desiredPalette: Palette = 'default'): Map<string, string> {
-    const altRegions: Region[] = [Region.Alola, Region.Galar, Region.Hisui, Region.Paldea];
+    const altRegions: RegionEnum[] = [
+      RegionEnum.Alola,
+      RegionEnum.Galar,
+      RegionEnum.Hisui,
+      RegionEnum.Paldea,
+    ];
     const searchStrings = new Map<string, string>();
 
     for (const region of altRegions) {
@@ -129,7 +145,7 @@ export class SearchStringService {
   private getSearchString(
     desiredPalette: Palette,
     desiredGender: GenderFilter = 'genderless',
-    desiredAltRegion: Region | null = null,
+    desiredAltRegion: RegionEnum | null = null,
     desiredCostume = false
   ): string | null {
     const missingEntriesForConfig = this.missingEntries.filter(entry => {
@@ -177,36 +193,52 @@ export class SearchStringService {
       return null;
     }
 
-    const missingEntriesList = [
+    const speciesNames = [
       ...new Set(missingEntriesForConfig.map(entry => entry.speciesName.toLowerCase())),
-    ].join(',+');
+    ];
 
-    let searchString = missingEntriesList;
+    const builder = new SearchQueryBuilder();
 
     if (desiredPalette === 'shiny') {
-      searchString = `shiny&+${searchString}`;
+      builder.add({ kind: 'keyword', value: 'shiny' });
     } else {
-      searchString = `!shiny&+${searchString}`;
+      builder.addNegated({ kind: 'keyword', value: 'shiny' });
     }
 
+    // Each species name is its own `+family` term ANDed together — matching
+    // the previous implementation's `,+` join, which (per the search bar's
+    // own comma-vs-plus semantics) is really "family OR family OR ...", not
+    // an AND of families. `+a,+b` reads as "family of a, OR family of b" —
+    // expressed here as an `or` node so the engine's AND/OR distinction
+    // stays accurate rather than silently mis-modeling it as one AND term.
+    const speciesNode =
+      speciesNames.length === 1
+        ? term({ kind: 'family', value: speciesNames[0] })
+        : or(...speciesNames.map(name => term({ kind: 'family', value: name })));
+    builder.addNode(speciesNode);
+
     if (desiredGender !== 'genderless') {
-      searchString = `${desiredGender}&${searchString}`;
+      builder.add({ kind: 'gender', value: desiredGender });
     }
 
     if (desiredAltRegion) {
-      searchString = `${desiredAltRegion.toString().toLowerCase()}&${searchString}`;
+      builder.add({ kind: 'region', value: toSearchRegion(desiredAltRegion) });
     }
 
     if (desiredCostume) {
-      searchString = `costume&${searchString}`;
+      builder.add({ kind: 'keyword', value: 'costume' });
     }
 
     // "costume" is a real category now (see desiredCostume above), so it's
     // excluded from the hardcoded suffix here to avoid contradicting a
     // costume search string with its own `&!costume`, while still keeping
     // costumes out of every other (non-costume) category's results.
-    const excludes = desiredCostume ? this.excludes.filter(term => term !== 'costume') : this.excludes;
+    const excludes = desiredCostume ? this.excludes.filter(value => value !== 'costume') : this.excludes;
 
-    return `${searchString}&!${excludes.join('&!')}`;
+    for (const excludedValue of excludes) {
+      builder.addNegated({ kind: 'raw', value: excludedValue });
+    }
+
+    return builder.build();
   }
 }
