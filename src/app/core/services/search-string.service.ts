@@ -1,12 +1,26 @@
 import { Injectable } from '@angular/core';
-import { CatalogEntry, Region as RegionEnum } from '@go-gather/shared';
-import { SearchQueryBuilder, or, term } from '../search-engine/search-query.builder';
-import { Region as SearchRegion } from '../search-engine/search-query.model';
+import { CatalogEntry, PokedexType, Region as RegionEnum } from '@go-gather/shared';
+import { serializeQuery } from '../search-engine/search-query.builder';
+import { Region as SearchRegion, and, not, or, term } from '../search-engine/search-query.model';
 import { PokeDataService } from './poke-data.service';
 import { UserDataService } from './user-data.service';
 
 type Palette = 'default' | 'shiny';
 type GenderFilter = 'male' | 'female' | 'genderless';
+
+/** Every generated search string excludes the DataJar-style "dex tracking"
+ * tag matching its own palette AND pokedex type — a Pokemon already tagged
+ * as logged toward that specific dex doesn't need re-catching. */
+const DEX_TAG_BY_POKEDEX_TYPE: Record<PokedexType, { nonShiny: string; shiny: string }> = {
+  regular: { nonShiny: 'Living Dex', shiny: 'Shiny Dex' },
+  mega: { nonShiny: 'Mega Dex', shiny: 'Shiny Mega Dex' },
+  max: { nonShiny: 'Max Dex', shiny: 'Shiny Max Dex' },
+};
+
+/** Excluded from every generated search string regardless of palette/pokedex
+ * type — Pokemon earmarked for trading shouldn't be suggested as targets to
+ * go catch more of. */
+const ALWAYS_EXCLUDED_TAGS = ['Trade', '2x Transfer'];
 
 /** `@go-gather/shared`'s `Region` enum values (lowercase region names) line
  * up 1:1 with the search engine's `Region` term values, so this is a type
@@ -22,6 +36,7 @@ function toSearchRegion(region: RegionEnum): SearchRegion {
 })
 export class SearchStringService {
   private missingEntries: CatalogEntry[] = [];
+  private pokedexType: PokedexType = 'regular';
 
   constructor(
     private userDataService: UserDataService,
@@ -32,6 +47,8 @@ export class SearchStringService {
     const entryStates = this.userDataService.getAllEntryStates();
     const { pokedexType, excludedNamePatterns, excludedDexNumbers, excludedShinyDexNumbers } =
       this.userDataService.getUserSettings();
+
+    this.pokedexType = pokedexType;
 
     const excludedPatterns = this.compileExcludedPatterns(excludedNamePatterns);
     const excludedDexNumberSet = new Set(excludedDexNumbers);
@@ -184,40 +201,41 @@ export class SearchStringService {
       ...new Set(missingEntriesForConfig.map(entry => entry.speciesName.toLowerCase())),
     ];
 
-    const builder = new SearchQueryBuilder();
+    // Every filter here (shiny, gender, region, costume, dex tag, always-
+    // excluded tags) has to apply to EVERY species name, but `,` (OR) binds
+    // looser than `&` (AND) in the real search bar — `a,b&c` means
+    // `a OR (b AND c)`, not `(a OR b) AND c`. Since there's no grouping
+    // syntax to force the latter, the only way to apply shared filters to
+    // multiple OR'd species names is to distribute those filters into each
+    // OR branch individually: `(name1&filters),(name2&filters),...` — so
+    // the shared filters (each already positive or negated as appropriate)
+    // are collected as a flat node list first, then ANDed onto each species
+    // name separately below, rather than ANDed once outside an `or(...)` of
+    // species (which would only actually apply to the last branch).
+    const dexTags = DEX_TAG_BY_POKEDEX_TYPE[this.pokedexType];
+    const dexTag = desiredPalette === 'shiny' ? dexTags.shiny : dexTags.nonShiny;
 
-    if (desiredPalette === 'shiny') {
-      builder.add({ kind: 'keyword', value: 'shiny' });
-    } else {
-      builder.addNegated({ kind: 'keyword', value: 'shiny' });
-    }
+    const sharedFilterNodes = [
+      desiredPalette === 'shiny'
+        ? term({ kind: 'keyword', value: 'shiny' })
+        : not(term({ kind: 'keyword', value: 'shiny' })),
+      ...(desiredGender !== 'genderless' ? [term({ kind: 'gender', value: desiredGender })] : []),
+      ...(desiredAltRegion
+        ? [term({ kind: 'region', value: toSearchRegion(desiredAltRegion) })]
+        : []),
+      desiredCostume
+        ? term({ kind: 'keyword', value: 'costume' })
+        : not(term({ kind: 'keyword', value: 'costume' })),
+      not(term({ kind: 'tag', value: dexTag })),
+      ...ALWAYS_EXCLUDED_TAGS.map(tag => not(term({ kind: 'tag', value: tag }))),
+    ];
 
-    // Each species name is its own `+family` term ANDed together — matching
-    // the previous implementation's `,+` join, which (per the search bar's
-    // own comma-vs-plus semantics) is really "family OR family OR ...", not
-    // an AND of families. `+a,+b` reads as "family of a, OR family of b" —
-    // expressed here as an `or` node so the engine's AND/OR distinction
-    // stays accurate rather than silently mis-modeling it as one AND term.
-    const speciesNode =
-      speciesNames.length === 1
-        ? term({ kind: 'family', value: speciesNames[0] })
-        : or(...speciesNames.map(name => term({ kind: 'family', value: name })));
-    builder.addNode(speciesNode);
+    const speciesBranches = speciesNames.map(name =>
+      and(term({ kind: 'family', value: name }), ...sharedFilterNodes)
+    );
 
-    if (desiredGender !== 'genderless') {
-      builder.add({ kind: 'gender', value: desiredGender });
-    }
+    const rootNode = speciesBranches.length === 1 ? speciesBranches[0] : or(...speciesBranches);
 
-    if (desiredAltRegion) {
-      builder.add({ kind: 'region', value: toSearchRegion(desiredAltRegion) });
-    }
-
-    if (desiredCostume) {
-      builder.add({ kind: 'keyword', value: 'costume' });
-    } else {
-      builder.addNegated({ kind: 'keyword', value: 'costume' });
-    }
-
-    return builder.build();
+    return serializeQuery(rootNode);
   }
 }

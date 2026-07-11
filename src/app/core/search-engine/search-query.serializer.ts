@@ -9,25 +9,34 @@ import {
 /**
  * Renders a `QueryNode` tree to the exact Pokemon GO search-bar syntax.
  *
- * The real search bar has no grouping/parentheses and no operator
- * precedence — `&` and `,` are just token separators scanned left to right,
- * so `X&+a,+b` is not "X AND (a OR b)" in any formal sense; it's literally
- * "X AND a", ",", "b" as the game's own tokenizer sees it. That's exactly
- * how the community writes these strings in practice (e.g. the previous
- * implementation's `!shiny&+raichu,+pikachu&!costume`), so the serializer
- * mirrors that flat, left-to-right structure rather than imposing a formal
- * boolean grammar the game itself doesn't have. `and`/`or` nodes may
- * therefore nest inside each other freely — nesting only changes where the
- * `&`/`,` separators land, not "meaning," since the game has no deeper
- * structure to preserve.
+ * The real search bar has no parentheses, but `,`/`;`/`:` (OR) DOES have
+ * real, lower precedence than `&` (AND) — the game evaluates comma-joined
+ * segments before ampersand-joined ones. `fire,water&shiny` reads as
+ * `fire OR (water AND shiny)`, not `(fire OR water) AND shiny`. Since OR
+ * always binds loosest, an `or` node's children never need grouping no
+ * matter what they contain — but an `or` nested inside an `and` genuinely
+ * cannot be expressed without parentheses the game doesn't support (there's
+ * no way to write `(a,b)&c` such that it means "(a OR b) AND c" rather than
+ * "a OR (b AND c)"), so that combination is rejected rather than silently
+ * emitting a wrong query.
  */
 export function serializeQuery(node: QueryNode): string {
   switch (node.kind) {
     case 'term':
       return serializeTerm(node.term);
     case 'not':
+      if (node.node.kind === 'or') {
+        throw new Error(
+          'Cannot serialize NOT wrapping an OR node: Pokemon GO search syntax has no grouping, so "!(a,b)" cannot be expressed. Negate each branch individually instead.'
+        );
+      }
       return `!${serializeQuery(node.node)}`;
     case 'and':
+      if (node.nodes.some(child => child.kind === 'or')) {
+        throw new Error(
+          'Cannot serialize an OR node nested inside an AND node: Pokemon GO search syntax has no grouping, so "(a,b)&c" cannot be expressed — it would actually mean "a,(b&c)" to the game\'s own parser. Restructure as a top-level OR of AND-groups instead (distribute the AND across each OR branch).'
+        );
+      }
       return node.nodes.map(serializeQuery).join('&');
     case 'or':
       return node.nodes.map(serializeQuery).join(',');
