@@ -1,0 +1,100 @@
+::ng-deep {
+  p-dialog {
+    .p-dialog.p-component {
+      width: 900px;
+
+      .p-dialog-content {
+        display: flex;
+        flex-direction: column;
+      }
+    }
+  }
+}
+
+.preset-editor-label {
+  display: block;
+  margin-bottom: var(--spacing-half);
+  font-weight: 600;
+}
+
+.preset-editor-name-input {
+  width: 100%;
+  margin-bottom: var(--spacing-2x);
+}
+
+.preset-editor-or-divider {
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-color-secondary);
+  margin: var(--spacing-2x) 0;
+}
+
+.preset-editor-group {
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius);
+  padding: var(--spacing-2x);
+  margin-bottom: var(--spacing-2x);
+}
+
+.preset-editor-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-half);
+  margin-bottom: var(--spacing-half);
+  flex-wrap: wrap;
+}
+
+.preset-editor-rule-category {
+  width: 120px;
+}
+
+.preset-editor-rule-kind {
+  width: 200px;
+}
+
+.preset-editor-rule-value,
+.preset-editor-rule-field {
+  min-width: 140px;
+}
+
+.preset-editor-range-toggle,
+.preset-editor-negate-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-quarter);
+  font-size: 0.85rem;
+}
+
+.preset-editor-group-actions {
+  display: flex;
+  gap: var(--spacing-2x);
+  margin-top: var(--spacing-half);
+}
+
+.preset-editor-add-group {
+  margin-bottom: var(--spacing-2x);
+}
+
+.preset-editor-preview {
+  margin-bottom: var(--spacing-2x);
+
+  .preset-editor-preview-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: var(--spacing-half);
+  }
+}
+
+.preset-editor-preview-value {
+  font-family: monospace;
+  background-color: var(--surface-100);
+  border-radius: var(--border-radius);
+  padding: var(--spacing-2x);
+  word-break: break-word;
+}
+
+.preset-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2x);
+}

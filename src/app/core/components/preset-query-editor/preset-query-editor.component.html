@@ -1,0 +1,180 @@
+<p-dialog
+  [header]="preset ? 'Edit Preset' : 'New Preset'"
+  draggable="false"
+  resizable="false"
+  dismissableMask="false"
+  [modal]="true"
+  [(visible)]="visible"
+  focusOnShow="false">
+  <ng-template pTemplate="content">
+    <label for="preset-name" class="preset-editor-label">Name</label>
+    <input
+      id="preset-name"
+      type="text"
+      pInputText
+      [(ngModel)]="name"
+      (ngModelChange)="updatePreview()"
+      placeholder="Preset name..."
+      class="preset-editor-name-input" />
+
+    @for (editableGroup of groups; track editableGroup.group.id; let groupIndex = $index) {
+      @if (groupIndex > 0) {
+        <div class="preset-editor-or-divider">OR</div>
+      }
+
+      <div class="preset-editor-group">
+        @for (editableRule of editableGroup.rules; track editableRule.rule.id) {
+          <div class="preset-editor-rule">
+            <p-dropdown
+              [options]="termCategories"
+              [(ngModel)]="editableRule.selectedCategory"
+              (ngModelChange)="ruleCategoryChanged(editableRule, $event)"
+              styleClass="preset-editor-rule-category" />
+
+            <p-dropdown
+              [options]="termsForCategory(editableRule.selectedCategory)"
+              optionLabel="label"
+              optionValue="kind"
+              [ngModel]="editableRule.catalogEntry.kind"
+              (ngModelChange)="ruleKindChanged(editableRule, $event)"
+              styleClass="preset-editor-rule-kind" />
+
+            @switch (editableRule.catalogEntry.inputKind) {
+              @case ('freeText') {
+                @if (editableRule.catalogEntry.kind === 'tag') {
+                  <p-dropdown
+                    [options]="userTags"
+                    [(ngModel)]="editableRule.freeTextValue"
+                    (ngModelChange)="updatePreview()"
+                    placeholder="Select a tag..."
+                    styleClass="preset-editor-rule-value" />
+                } @else {
+                  <input
+                    type="text"
+                    pInputText
+                    [(ngModel)]="editableRule.freeTextValue"
+                    (ngModelChange)="updatePreview()"
+                    class="preset-editor-rule-value" />
+                }
+              }
+              @case ('tagPicker') {
+                <p-dropdown
+                  [options]="userTags"
+                  [(ngModel)]="editableRule.freeTextValue"
+                  (ngModelChange)="updatePreview()"
+                  placeholder="Select a tag..."
+                  styleClass="preset-editor-rule-value" />
+              }
+              @case ('enum') {
+                <p-dropdown
+                  [options]="editableRule.catalogEntry.enumOptions ?? []"
+                  [(ngModel)]="editableRule.enumValue"
+                  (ngModelChange)="updatePreview()"
+                  styleClass="preset-editor-rule-value" />
+              }
+              @case ('keywordEnum') {
+                <p-dropdown
+                  [options]="editableRule.catalogEntry.enumOptions ?? []"
+                  [(ngModel)]="editableRule.enumValue"
+                  (ngModelChange)="updatePreview()"
+                  styleClass="preset-editor-rule-value" />
+              }
+              @case ('numericRange') {
+                <p-dropdown
+                  [options]="editableRule.catalogEntry.fieldOptions ?? []"
+                  [(ngModel)]="editableRule.numericField"
+                  (ngModelChange)="updatePreview()"
+                  styleClass="preset-editor-rule-field" />
+                <label class="preset-editor-range-toggle">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="editableRule.numericUseRange"
+                    (ngModelChange)="updatePreview()" />
+                  Range
+                </label>
+                @if (editableRule.numericUseRange) {
+                  <p-inputNumber
+                    [(ngModel)]="editableRule.numericMin"
+                    (ngModelChange)="updatePreview()"
+                    placeholder="Min" />
+                  <p-inputNumber
+                    [(ngModel)]="editableRule.numericMax"
+                    (ngModelChange)="updatePreview()"
+                    placeholder="Max" />
+                } @else {
+                  <p-inputNumber
+                    [(ngModel)]="editableRule.numericExact"
+                    (ngModelChange)="updatePreview()"
+                    placeholder="Value" />
+                }
+              }
+              @case ('statRating') {
+                <p-dropdown
+                  [options]="editableRule.catalogEntry.fieldOptions ?? []"
+                  [(ngModel)]="editableRule.statRatingField"
+                  (ngModelChange)="updatePreview()"
+                  styleClass="preset-editor-rule-field" />
+                <p-inputNumber
+                  [(ngModel)]="editableRule.statRatingValue"
+                  (ngModelChange)="updatePreview()"
+                  [min]="0"
+                  [max]="4" />
+              }
+              @case ('smallEnumNumber') {
+                <p-inputNumber
+                  [(ngModel)]="editableRule.smallEnumValue"
+                  (ngModelChange)="updatePreview()"
+                  [min]="editableRule.catalogEntry.smallEnumRange?.min ?? 0"
+                  [max]="editableRule.catalogEntry.smallEnumRange?.max ?? 0" />
+              }
+            }
+
+            <span class="preset-editor-negate-toggle">
+              <p-inputSwitch [(ngModel)]="editableRule.rule.negate" (ngModelChange)="updatePreview()" />
+              Negate
+            </span>
+
+            <p-button
+              icon="pi pi-times"
+              size="small"
+              severity="danger"
+              [text]="true"
+              (onClick)="removeRule(editableGroup, editableRule)" />
+          </div>
+        }
+
+        <div class="preset-editor-group-actions">
+          <p-button
+            label="Add Rule"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            (onClick)="addRule(editableGroup)" />
+          @if (groups.length > 1) {
+            <p-button
+              label="Remove Group"
+              icon="pi pi-trash"
+              size="small"
+              severity="danger"
+              [text]="true"
+              (onClick)="removeGroup(editableGroup)" />
+          }
+        </div>
+      </div>
+    }
+
+    <div class="preset-editor-add-group">
+      <p-button label="Add Group (OR)" icon="pi pi-plus" size="small" (onClick)="addGroup()" />
+    </div>
+
+    <div class="preset-editor-preview">
+      <span class="preset-editor-preview-label">Preview</span>
+      <div class="preset-editor-preview-value">{{ previewString ?? '(no rules yet)' }}</div>
+    </div>
+
+    <div class="preset-editor-footer">
+      <p-button label="Cancel" severity="secondary" (onClick)="cancelClicked()" />
+      <p-button label="Save" (onClick)="saveClicked()" [disabled]="!name" />
+    </div>
+  </ng-template>
+</p-dialog>

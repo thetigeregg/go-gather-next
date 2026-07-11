@@ -123,6 +123,7 @@ export class SettingsDialogComponent {
         excludedDexNumbers: this.userDataService.getUserSettings().excludedDexNumbers,
         excludedShinyDexNumbers: this.userDataService.getUserSettings().excludedShinyDexNumbers,
         userTags: this.userDataService.getUserSettings().userTags,
+        presetQueries: this.userDataService.getUserSettings().presetQueries,
       };
     }
 
@@ -140,6 +141,7 @@ export class SettingsDialogComponent {
         excludedDexNumbers: bundle.excludedDexNumbers ?? [],
         excludedShinyDexNumbers: bundle.excludedShinyDexNumbers ?? [],
         userTags: bundle.userTags ?? [],
+        presetQueries: bundle.presetQueries ?? [],
       };
     }
 

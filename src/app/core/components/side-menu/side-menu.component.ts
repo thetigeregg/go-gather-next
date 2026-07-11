@@ -4,6 +4,7 @@ import { MenuItem, TooltipOptions } from 'primeng/api';
 import { PokedexType } from '@go-gather/shared';
 import { SettingsDialogComponent } from '../settings-dialog/settings-dialog.component';
 import { SearchStringsDialogComponent } from '../search-strings-dialog/search-strings-dialog.component';
+import { PresetQueriesDialogComponent } from '../preset-queries-dialog/preset-queries-dialog.component';
 import { ShinyFilter, UserDataService, UserSettings } from '../../services/user-data.service';
 
 const POKEDEX_TYPE_LABELS: Record<PokedexType, string> = {
@@ -21,7 +22,12 @@ const SHINY_FILTER_LABELS: Record<ShinyFilter, string> = {
 @Component({
   selector: 'app-side-menu',
   standalone: true,
-  imports: [MenuModule, SearchStringsDialogComponent, SettingsDialogComponent],
+  imports: [
+    MenuModule,
+    SearchStringsDialogComponent,
+    PresetQueriesDialogComponent,
+    SettingsDialogComponent,
+  ],
   templateUrl: './side-menu.component.html',
   styleUrl: './side-menu.component.scss',
 })
@@ -31,6 +37,7 @@ export class SideMenuComponent {
   menuItems: MenuItem[] = [];
   settingsMenuItems: MenuItem[] = [];
   showSearchStringsDialog = false;
+  showPresetQueriesDialog = false;
   showSettingsDialog = false;
 
   constructor(private userDataService: UserDataService) {
@@ -172,6 +179,11 @@ export class SideMenuComponent {
             label: 'Search Strings',
             icon: 'pi pi-search',
             command: () => (this.showSearchStringsDialog = true),
+          },
+          {
+            label: 'Preset Queries',
+            icon: 'pi pi-list',
+            command: () => (this.showPresetQueriesDialog = true),
           },
         ],
       },

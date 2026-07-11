@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, Subject, switchMap, tap } from 'rxjs';
-import { ExportBundle, PokedexType, ProgressEntry } from '@go-gather/shared';
+import { ExportBundle, PokedexType, PresetQuery, ProgressEntry } from '@go-gather/shared';
 import { environment } from '../../../environments/environment';
 import { StorageService } from './storage.service';
 
@@ -31,6 +31,8 @@ export interface UserSettings {
    * reference list (not tied to any catalog entry) so search strings can be
    * built for them the same way nicknames are searched in-game. */
   userTags: string[];
+  /** User-defined, reusable named search-query presets (Preset Queries). */
+  presetQueries: PresetQuery[];
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -45,6 +47,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   excludedDexNumbers: [],
   excludedShinyDexNumbers: [],
   userTags: [],
+  presetQueries: [],
 };
 
 @Injectable({
@@ -127,6 +130,7 @@ export class UserDataService {
       excludedDexNumbers: this.userSettings.excludedDexNumbers,
       excludedShinyDexNumbers: this.userSettings.excludedShinyDexNumbers,
       userTags: this.userSettings.userTags,
+      presetQueries: this.userSettings.presetQueries,
     };
   }
 
@@ -139,6 +143,7 @@ export class UserDataService {
       excludedDexNumbers: bundle.excludedDexNumbers,
       excludedShinyDexNumbers: bundle.excludedShinyDexNumbers,
       userTags: bundle.userTags,
+      presetQueries: bundle.presetQueries,
     });
 
     return this.http

@@ -69,4 +69,62 @@ export interface ExportBundle {
   excludedDexNumbers: number[];
   excludedShinyDexNumbers: number[];
   userTags: string[];
+  presetQueries: PresetQuery[];
+}
+
+/**
+ * A plain, serializable mirror of the app's `SearchTerm` union (defined in
+ * `src/app/core/search-engine/search-query.model.ts`) — kept here, not
+ * there, because `ExportBundle` must serialize preset queries and `shared`
+ * cannot import from the app (server also depends on `shared`, and the
+ * search engine is app-only UI/business logic the server never touches).
+ * The app imports this type directly rather than declaring a duplicate,
+ * and must keep it structurally identical to `SearchTerm` — the same
+ * relationship `CatalogEntry` already has between `server/transform.ts`
+ * and the app's `filter.service.ts`.
+ */
+export type SearchTermData =
+  | { kind: 'name'; value: string }
+  | { kind: 'family'; value: string }
+  | { kind: 'nickname'; value: string }
+  | { kind: 'tag'; value: string }
+  | { kind: 'region'; value: string }
+  | { kind: 'keyword'; value: string }
+  | { kind: 'type'; value: string }
+  | { kind: 'gender'; value: string }
+  | { kind: 'size'; value: string }
+  | { kind: 'raidOrigin'; value: string }
+  | { kind: 'move'; value: string }
+  | { kind: 'moveType'; value: string }
+  | { kind: 'fastMoveType'; value: string }
+  | { kind: 'chargedMoveType'; value: string }
+  | { kind: 'secondChargedMoveType'; value: string }
+  | { kind: 'weather' }
+  | { kind: 'special' }
+  | { kind: 'weakAgainst'; value: string }
+  | { kind: 'superEffectiveAgainst'; value: string }
+  | { kind: 'numeric'; field: string; value: number | { min?: number; max?: number } }
+  | { kind: 'statRating'; field: string; value: number }
+  | { kind: 'appraisalStars'; value: number }
+  | { kind: 'buddyLevel'; value: number }
+  | { kind: 'megaLevel'; value: number }
+  | { kind: 'raw'; value: string };
+
+export interface PresetQueryRule {
+  id: string;
+  term: SearchTermData;
+  negate: boolean;
+}
+
+export interface PresetQueryGroup {
+  id: string;
+  /** Rules within a group are ANDed together. */
+  rules: PresetQueryRule[];
+}
+
+export interface PresetQuery {
+  id: string;
+  name: string;
+  /** Groups are OR'd together. */
+  groups: PresetQueryGroup[];
 }

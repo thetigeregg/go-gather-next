@@ -1,0 +1,42 @@
+::ng-deep {
+  p-dialog {
+    .p-dialog.p-component {
+      width: 800px;
+
+      .p-dialog-content {
+        display: flex;
+        flex-direction: column;
+      }
+    }
+  }
+}
+
+.preset-queries-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--spacing-2x);
+}
+
+.preset-queries-empty {
+  color: var(--text-color-secondary);
+  font-size: 0.9rem;
+}
+
+.preset-query-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2x);
+  margin-bottom: var(--spacing-2x);
+
+  app-search-string {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.preset-query-row-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-half);
+  flex-shrink: 0;
+}
