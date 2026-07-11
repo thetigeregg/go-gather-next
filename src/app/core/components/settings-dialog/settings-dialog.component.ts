@@ -23,6 +23,7 @@ export class SettingsDialogComponent {
       const userSettings = this.userDataService.getUserSettings();
       this.patterns = [...userSettings.excludedNamePatterns];
       this.dexNumbers = userSettings.excludedDexNumbers.map(String);
+      this.shinyDexNumbers = userSettings.excludedShinyDexNumbers.map(String);
     }
 
     this._visible = newVisible;
@@ -36,6 +37,7 @@ export class SettingsDialogComponent {
 
   patterns: string[] = [];
   dexNumbers: string[] = [];
+  shinyDexNumbers: string[] = [];
 
   constructor(private userDataService: UserDataService) {}
 
@@ -49,6 +51,12 @@ export class SettingsDialogComponent {
     this.dexNumbers = this.dexNumbers.filter(value => /^\d+$/.test(value.trim()));
     const excludedDexNumbers = this.dexNumbers.map(Number);
     this.userDataService.updateUserSettings({ excludedDexNumbers });
+  }
+
+  shinyDexNumbersChanged(): void {
+    this.shinyDexNumbers = this.shinyDexNumbers.filter(value => /^\d+$/.test(value.trim()));
+    const excludedShinyDexNumbers = this.shinyDexNumbers.map(Number);
+    this.userDataService.updateUserSettings({ excludedShinyDexNumbers });
   }
 
   exportBundle(): void {
@@ -87,6 +95,7 @@ export class SettingsDialogComponent {
             const userSettings = this.userDataService.getUserSettings();
             this.patterns = [...userSettings.excludedNamePatterns];
             this.dexNumbers = userSettings.excludedDexNumbers.map(String);
+            this.shinyDexNumbers = userSettings.excludedShinyDexNumbers.map(String);
           },
           error: err => console.error('Failed to import data', err),
         });
@@ -105,6 +114,7 @@ export class SettingsDialogComponent {
         progress: parsed,
         excludedNamePatterns: this.userDataService.getUserSettings().excludedNamePatterns,
         excludedDexNumbers: this.userDataService.getUserSettings().excludedDexNumbers,
+        excludedShinyDexNumbers: this.userDataService.getUserSettings().excludedShinyDexNumbers,
       };
     }
 
@@ -120,6 +130,7 @@ export class SettingsDialogComponent {
         progress: bundle.progress,
         excludedNamePatterns: bundle.excludedNamePatterns ?? [],
         excludedDexNumbers: bundle.excludedDexNumbers ?? [],
+        excludedShinyDexNumbers: bundle.excludedShinyDexNumbers ?? [],
       };
     }
 

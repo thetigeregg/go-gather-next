@@ -28,11 +28,13 @@ export class FilterService {
     const excludedPatterns = this.compileExcludedPatterns(userSettings.excludedNamePatterns);
 
     const excludedDexNumbers = new Set(userSettings.excludedDexNumbers);
+    const excludedShinyDexNumbers = new Set(userSettings.excludedShinyDexNumbers);
 
     const inPokedex = this.pokeDataService.catalog.filter(
       entry =>
         entry.pokedexType === userSettings.pokedexType &&
         !excludedDexNumbers.has(entry.dexNr) &&
+        !(entry.isShiny && excludedShinyDexNumbers.has(entry.dexNr)) &&
         !this.isExcludedByName(entry, excludedPatterns)
     );
 

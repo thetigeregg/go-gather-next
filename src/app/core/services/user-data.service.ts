@@ -24,6 +24,9 @@ export interface UserSettings {
   /** National dex numbers to hide entirely — e.g. species pokemon-go-api
    * lists but Niantic hasn't actually released in-game yet. */
   excludedDexNumbers: number[];
+  /** National dex numbers whose shiny entries are hidden — e.g. a species is
+   * released but its shiny form isn't out yet. */
+  excludedShinyDexNumbers: number[];
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -36,6 +39,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   showUncaughtOnly: false,
   excludedNamePatterns: ['\\(Copy \\d{4}\\)'],
   excludedDexNumbers: [],
+  excludedShinyDexNumbers: [],
 };
 
 @Injectable({
@@ -116,6 +120,7 @@ export class UserDataService {
       progress,
       excludedNamePatterns: this.userSettings.excludedNamePatterns,
       excludedDexNumbers: this.userSettings.excludedDexNumbers,
+      excludedShinyDexNumbers: this.userSettings.excludedShinyDexNumbers,
     };
   }
 
@@ -126,6 +131,7 @@ export class UserDataService {
     this.updateUserSettings({
       excludedNamePatterns: bundle.excludedNamePatterns,
       excludedDexNumbers: bundle.excludedDexNumbers,
+      excludedShinyDexNumbers: bundle.excludedShinyDexNumbers,
     });
 
     return this.http

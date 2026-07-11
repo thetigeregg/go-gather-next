@@ -32,11 +32,12 @@ export class SearchStringService {
 
   init(): void {
     const entryStates = this.userDataService.getAllEntryStates();
-    const { pokedexType, excludedNamePatterns, excludedDexNumbers } =
+    const { pokedexType, excludedNamePatterns, excludedDexNumbers, excludedShinyDexNumbers } =
       this.userDataService.getUserSettings();
 
     const excludedPatterns = this.compileExcludedPatterns(excludedNamePatterns);
     const excludedDexNumberSet = new Set(excludedDexNumbers);
+    const excludedShinyDexNumberSet = new Set(excludedShinyDexNumbers);
 
     // Without this, Mega/Gigantamax entries (which share the same speciesName
     // and dexNr as their regular-dex counterpart, e.g. "Mega Venusaur" and
@@ -50,6 +51,7 @@ export class SearchStringService {
         entry.pokedexType === pokedexType &&
         !entryStates.get(entry.id) &&
         !excludedDexNumberSet.has(entry.dexNr) &&
+        !(entry.isShiny && excludedShinyDexNumberSet.has(entry.dexNr)) &&
         !this.isExcludedByName(entry, excludedPatterns)
     );
   }

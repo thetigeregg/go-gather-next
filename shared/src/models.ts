@@ -67,4 +67,5 @@ export interface ExportBundle {
   progress: ProgressEntry[];
   excludedNamePatterns: string[];
   excludedDexNumbers: number[];
+  excludedShinyDexNumbers: number[];
 }

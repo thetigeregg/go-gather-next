@@ -32,6 +32,17 @@
       styleClass="settings-chips"
       [addOnBlur]="true" />
 
+    <p class="settings-hint">
+      National dex numbers whose <strong>shiny</strong> entries are hidden — useful for species
+      that are released but whose shiny form isn't out yet, e.g. <code>25</code> for Pikachu.
+    </p>
+    <p-chips
+      [(ngModel)]="shinyDexNumbers"
+      (ngModelChange)="shinyDexNumbersChanged()"
+      placeholder="Add a dex number..."
+      styleClass="settings-chips"
+      [addOnBlur]="true" />
+
     <h4 class="settings-section-header">Data</h4>
     <div class="settings-data-actions">
       <p-button label="Export Data" icon="pi pi-download" (onClick)="exportBundle()" />
