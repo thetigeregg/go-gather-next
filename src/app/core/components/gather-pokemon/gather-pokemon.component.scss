@@ -29,12 +29,6 @@
           padding: 0;
 
           > .p-card-content {
-            // Must be a flex container itself (not just a flex item) for
-            // `.poke-entry-list` inside it to be a valid flex child that
-            // `flex: 1` can apply to — without this, `.poke-entry-list`
-            // stretched to nothing since its parent was still block-level.
-            display: flex;
-            flex-direction: column;
             flex: 1;
             padding: 8px 0 0 0;
 
@@ -83,26 +77,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--spacing-2x);
-    // Fills .p-card-content's stretched height (that flex chain lives in the
-    // `::ng-deep` block above) instead of sizing to its own content, so this
-    // grows along with the rest of the card when a row's tallest sibling
-    // stretches it taller.
-    flex: 1;
   }
 
   .poke-entry-row {
     display: flex;
     gap: var(--spacing-2x);
     flex-wrap: wrap;
-    // A species with fewer entries (fewer rows) needs its rows to actually
-    // absorb the extra height `.poke-entry-list` gets stretched to when a
-    // taller card sits next to it in the same `.poke-list` row — without
-    // this, that stretched space sits as one dead gap below the last row
-    // instead of growing the row itself to fill the card. `align-items:
-    // stretch` (the default, made explicit) then lets each app-gather-entry
-    // card grow to match the row's height, rather than staying pinned to
-    // its own natural size within extra empty row space.
-    flex: 1;
-    align-items: stretch;
   }
 }
