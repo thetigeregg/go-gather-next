@@ -13,7 +13,7 @@
 
 .settings-section-header {
   margin-top: var(--spacing-2x);
-  margin-bottom: 0;
+  margin-bottom: var(--spacing-2x);
 
   &:first-child {
     margin-top: 0;
@@ -22,6 +22,7 @@
 
 .settings-hint {
   margin-top: 0;
+  margin-bottom: var(--spacing-1x);
   font-size: 0.85rem;
   color: var(--text-color-secondary);
 }
@@ -34,6 +35,7 @@
 ::ng-deep {
   .settings-chips {
     width: 100%;
+    margin-bottom: var(--spacing-2x);
 
     .p-chips-multiple-container {
       width: 100%;
