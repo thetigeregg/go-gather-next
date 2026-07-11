@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { ToolbarModule } from 'primeng/toolbar';
-import { ScrollTopModule } from 'primeng/scrolltop';
 import { forkJoin, tap } from 'rxjs';
 import { PokeGroupComponent } from './core/components/poke-group/poke-group.component';
 import { SideMenuComponent } from './core/components/side-menu/side-menu.component';
@@ -12,7 +11,7 @@ import { UserDataService, UserSettings } from './core/services/user-data.service
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [PokeGroupComponent, ToolbarModule, ButtonModule, ScrollTopModule, SideMenuComponent],
+  imports: [PokeGroupComponent, ToolbarModule, ButtonModule, SideMenuComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
