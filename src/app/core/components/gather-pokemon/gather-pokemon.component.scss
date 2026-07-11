@@ -1,15 +1,35 @@
 :host {
+  // `.poke-list`'s flex default (align-items: stretch) already stretches
+  // this host box to match the tallest card in its row, but that only
+  // affects the host itself — without `display: flex` here, the host stays
+  // block-level and its content (p-card) sizes to its own height instead of
+  // filling the stretched box, so shorter species cards never actually grow.
+  display: flex;
+
   ::ng-deep {
     .gather-poke-card {
       width: 100%;
+      // Fills the host's stretched height (see :host comment above) instead
+      // of sizing to its own content, so every card in a row matches the
+      // row's tallest card.
+      display: flex;
+      flex-direction: column;
+
       > .p-card.p-component {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
         padding: var(--spacing-2x);
         background-color: var(--highlight-bg);
 
         > .p-card-body {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
           padding: 0;
 
           > .p-card-content {
+            flex: 1;
             padding: 8px 0 0 0;
 
             > p-divider {
