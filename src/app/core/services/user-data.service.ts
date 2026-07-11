@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, Subject, switchMap, tap } from 'rxjs';
-import { PokedexType, ProgressEntry } from '@go-gather/shared';
+import { ExportBundle, PokedexType, ProgressEntry } from '@go-gather/shared';
 import { environment } from '../../../environments/environment';
 import { StorageService } from './storage.service';
 
@@ -99,18 +99,35 @@ export class UserDataService {
     this.setEntryState(catalogEntryId, !currentState);
   }
 
-  exportProgress(): ProgressEntry[] {
-    return Array.from(this.entryStates.entries()).map(([catalogEntryId, caught]) => ({
-      catalogEntryId,
-      caught,
-      updatedAt: new Date().toISOString(),
-    }));
+  exportBundle(): ExportBundle {
+    const progress: ProgressEntry[] = Array.from(this.entryStates.entries()).map(
+      ([catalogEntryId, caught]) => ({
+        catalogEntryId,
+        caught,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      progress,
+      excludedNamePatterns: this.userSettings.excludedNamePatterns,
+      excludedDexNumbers: this.userSettings.excludedDexNumbers,
+    };
   }
 
-  /** Replaces all progress with the given entries and reloads local state to match. */
-  importProgress(entries: ProgressEntry[]): Observable<ProgressEntry[]> {
+  /** Replaces progress and excluded patterns with the given bundle's contents,
+   * reloading local state to match. Other settings (pokedex type, shiny
+   * filter, form-visibility toggles) are left untouched. */
+  importBundle(bundle: ExportBundle): Observable<ProgressEntry[]> {
+    this.updateUserSettings({
+      excludedNamePatterns: bundle.excludedNamePatterns,
+      excludedDexNumbers: bundle.excludedDexNumbers,
+    });
+
     return this.http
-      .put(`${environment.apiBaseUrl}/api/progress`, entries)
+      .put(`${environment.apiBaseUrl}/api/progress`, bundle.progress)
       .pipe(switchMap(() => this.loadProgress()));
   }
 

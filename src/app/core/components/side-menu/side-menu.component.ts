@@ -1,7 +1,7 @@
 import { Component, ViewChild, ElementRef } from '@angular/core';
 import { MenuModule } from 'primeng/menu';
 import { MenuItem, TooltipOptions } from 'primeng/api';
-import { PokedexType, ProgressEntry } from '@go-gather/shared';
+import { ExportBundle, PokedexType } from '@go-gather/shared';
 import { ExcludedPatternsDialogComponent } from '../excluded-patterns-dialog/excluded-patterns-dialog.component';
 import { SearchStringsDialogComponent } from '../search-strings-dialog/search-strings-dialog.component';
 import { ShinyFilter, UserDataService, UserSettings } from '../../services/user-data.service';
@@ -161,12 +161,12 @@ export class SideMenuComponent {
             command: () => (this.showExcludedPatternsDialog = true),
           },
           {
-            label: 'Export Progress',
+            label: 'Export Data',
             icon: 'pi pi-download',
-            command: () => this.exportProgress(),
+            command: () => this.exportBundle(),
           },
           {
-            label: 'Import Progress',
+            label: 'Import Data',
             icon: 'pi pi-upload',
             command: () => this.importFileInput?.nativeElement.click(),
           },
@@ -175,14 +175,14 @@ export class SideMenuComponent {
     ];
   }
 
-  private exportProgress(): void {
-    const entries = this.userDataService.exportProgress();
-    const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+  private exportBundle(): void {
+    const bundle = this.userDataService.exportBundle();
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement('a');
     link.href = url;
-    link.download = `go-gather-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `go-gather-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
 
     URL.revokeObjectURL(url);
@@ -200,16 +200,50 @@ export class SideMenuComponent {
     file
       .text()
       .then(text => {
-        const parsed = JSON.parse(text) as ProgressEntry[];
+        const bundle = this.parseExportBundle(JSON.parse(text));
 
-        if (!Array.isArray(parsed)) {
-          throw new Error('Expected an array of progress entries');
-        }
-
-        this.userDataService.importProgress(parsed).subscribe({
-          error: err => console.error('Failed to import progress', err),
+        this.userDataService.importBundle(bundle).subscribe({
+          next: () => {
+            const userSettings = this.userDataService.getUserSettings();
+            this.setPokedexTypeItems(userSettings);
+            this.setShinyFilterItems(userSettings);
+            this.setMenuItems(userSettings);
+          },
+          error: err => console.error('Failed to import data', err),
         });
       })
       .catch(err => console.error('Failed to read import file', err));
+  }
+
+  /** Accepts either the current bundle format or a bare progress-entry array
+   * from before excluded patterns were included in exports, so an older
+   * backup file can still be imported. */
+  private parseExportBundle(parsed: unknown): ExportBundle {
+    if (Array.isArray(parsed)) {
+      return {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        progress: parsed,
+        excludedNamePatterns: this.userDataService.getUserSettings().excludedNamePatterns,
+        excludedDexNumbers: this.userDataService.getUserSettings().excludedDexNumbers,
+      };
+    }
+
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      Array.isArray((parsed as ExportBundle).progress)
+    ) {
+      const bundle = parsed as ExportBundle;
+      return {
+        version: 1,
+        exportedAt: bundle.exportedAt ?? new Date().toISOString(),
+        progress: bundle.progress,
+        excludedNamePatterns: bundle.excludedNamePatterns ?? [],
+        excludedDexNumbers: bundle.excludedDexNumbers ?? [],
+      };
+    }
+
+    throw new Error('Unrecognized backup file format');
   }
 }

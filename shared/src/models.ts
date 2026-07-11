@@ -54,3 +54,17 @@ export interface ProgressEntry {
   caught: boolean;
   updatedAt: string;
 }
+
+/**
+ * A full user-data backup: caught progress plus the excluded-patterns
+ * filters (name regex + dex numbers). `version` is bumped whenever the
+ * shape changes, so a future import can detect and migrate an older file
+ * instead of silently misreading it.
+ */
+export interface ExportBundle {
+  version: 1;
+  exportedAt: string;
+  progress: ProgressEntry[];
+  excludedNamePatterns: string[];
+  excludedDexNumbers: number[];
+}
