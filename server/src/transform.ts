@@ -705,6 +705,71 @@ export function regionPokemonToEntries(
   return entries;
 }
 
+/**
+ * pokemon-go-api models most cosmetic event outfits via `costume`, but for
+ * some species (Pikachu above all — every single one of its ~47 `form`
+ * values turns out to be an event outfit like DOCTOR/ROCK_STAR/HORIZONS/
+ * WCS_2024, not a real battle/regional form) it instead models them as
+ * `form`, indistinguishable from true forms by any structural signal —
+ * confirmed by diffing Pikachu's assetForms against every other species,
+ * where genuine forms (GALARIAN, MEGA, GIGANTAMAX, etc.) coexist alongside
+ * a handful of the same event-outfit values. There is no reliable way to
+ * detect this automatically, so known offending (speciesId, form) pairs are
+ * swapped into `costume` here, once, before any other transform logic reads
+ * `assetForm.form`/`.costume` — so every downstream reader (grouping,
+ * gendered-key detection, region/mega shadowing, id/name generation) sees
+ * already-corrected data instead of needing its own special case.
+ */
+const COSTUME_LIKE_FORMS: Record<string, Set<string> | 'all'> = {
+  PIKACHU: 'all',
+  BULBASAUR: new Set(['FALL_2019']),
+  CHARMANDER: new Set(['FALL_2019']),
+  SQUIRTLE: new Set(['FALL_2019']),
+  VENUSAUR: new Set(['COPY_2019']),
+  CHARIZARD: new Set(['COPY_2019']),
+  BLASTOISE: new Set(['COPY_2019']),
+  PSYDUCK: new Set(['SWIM_2025']),
+  SLOWPOKE: new Set(['2020']),
+  SLOWBRO: new Set(['2021']),
+  SLOWKING: new Set(['2022']),
+  GENGAR: new Set(['COSTUME_2020']),
+  LAPRAS: new Set(['COSTUME_2020']),
+  SABLEYE: new Set(['COSTUME_2020']),
+  EEVEE: new Set(['GOFEST_2024_MTIARA', 'GOFEST_2024_STIARA']),
+  AERODACTYL: new Set(['SUMMER_2023']),
+  SNORLAX: new Set(['WILDAREA_2024']),
+  SUDOWOODO: new Set(['WINTER_2025']),
+  ESPEON: new Set(['GOFEST_2024_SSCARF']),
+  UMBREON: new Set(['GOFEST_2024_MSCARF']),
+  DELIBIRD: new Set(['WINTER_2020']),
+  CUBCHOO: new Set(['WINTER_2020']),
+  BEARTIC: new Set(['WINTER_2020']),
+  CHARJABUG: new Set(['WINTER_2025']),
+  VIKAVOLT: new Set(['WINTER_2025']),
+  BEWEAR: new Set(['WILDAREA_2025']),
+  FALINKS: new Set(['GOFEST_2025_TRAIN_CONDUCTOR']),
+};
+
+function isCostumeLikeForm(speciesId: string, form: string): boolean {
+  const override = COSTUME_LIKE_FORMS[speciesId];
+  return override === 'all' || (override?.has(form) ?? false);
+}
+
+function normalizeCostumeLikeForms(pokemon: RawPokemon): RawPokemon {
+  if (!(pokemon.id in COSTUME_LIKE_FORMS)) {
+    return pokemon;
+  }
+
+  return {
+    ...pokemon,
+    assetForms: pokemon.assetForms.map(assetForm =>
+      assetForm.form && isCostumeLikeForm(pokemon.id, assetForm.form)
+        ? { ...assetForm, form: null, costume: assetForm.form }
+        : assetForm
+    ),
+  };
+}
+
 export function pokedexToEntries(pokedex: RawPokemon[]): CatalogEntry[] {
-  return pokedex.flatMap(pokemonToEntries);
+  return pokedex.map(normalizeCostumeLikeForms).flatMap(pokemonToEntries);
 }
