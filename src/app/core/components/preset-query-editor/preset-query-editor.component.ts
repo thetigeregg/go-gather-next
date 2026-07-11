@@ -54,6 +54,8 @@ function defaultValueForCatalogEntry(catalogEntry: TermCatalogEntry): SearchTerm
       return { kind: 'special' };
     case 'tag':
       return { kind: 'tag', value: '' };
+    case 'hasTag':
+      return { kind: 'hasTag' };
     case 'region':
       return { kind: 'region', value: catalogEntry.enumOptions?.[0] ?? '' };
     case 'keyword':
@@ -152,6 +154,7 @@ function applyTermValue(editable: EditableRule, term: SearchTermData): void {
       break;
     case 'weather':
     case 'special':
+    case 'hasTag':
       break;
   }
 }
@@ -227,6 +230,8 @@ function toSearchTermData(editable: EditableRule): SearchTermData {
       return { kind: 'weather' };
     case 'special':
       return { kind: 'special' };
+    case 'hasTag':
+      return { kind: 'hasTag' };
   }
 }
 

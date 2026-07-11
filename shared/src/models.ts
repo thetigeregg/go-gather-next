@@ -88,6 +88,7 @@ export type SearchTermData =
   | { kind: 'family'; value: string }
   | { kind: 'nickname'; value: string }
   | { kind: 'tag'; value: string }
+  | { kind: 'hasTag' }
   | { kind: 'region'; value: string }
   | { kind: 'keyword'; value: string }
   | { kind: 'type'; value: string }

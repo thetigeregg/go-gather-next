@@ -113,6 +113,7 @@ export const TERM_CATALOG: TermCatalogEntry[] = [
   { kind: 'family', label: 'Species Family (+name)', category: 'Basic', inputKind: 'freeText' },
   { kind: 'nickname', label: 'Nickname', category: 'Basic', inputKind: 'freeText' },
   { kind: 'tag', label: 'User Tag', category: 'Tags', inputKind: 'tagPicker' },
+  { kind: 'hasTag', label: 'Has Any Tag', category: 'Tags', inputKind: 'none' },
   { kind: 'region', label: 'Region', category: 'Regions', inputKind: 'enum', enumOptions: REGIONS },
   {
     kind: 'keyword',

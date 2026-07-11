@@ -110,6 +110,10 @@ export type SearchTerm =
    * stylistic marker so a rendered query reads clearly as "this segment is
    * one of my custom tags," distinct from a nickname/species name. */
   | { kind: 'tag'; value: string }
+  /** Matches any Pokemon that has at least one user tag set — the DataJar
+   * preset system's "HasTag" wildcard, which compiles to the bare `#`
+   * symbol (no quoted tag name). */
+  | { kind: 'hasTag' }
   | { kind: 'region'; value: Region }
   | { kind: 'keyword'; value: SimpleKeyword }
   | { kind: 'type'; value: string }
