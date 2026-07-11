@@ -1,4 +1,6 @@
 :host {
+  --toolbar-height: 3.5rem;
+
   main {
     ::ng-deep {
       > p-toolbar {
@@ -6,9 +8,11 @@
         top: 0;
         z-index: 1000;
         display: block;
+        height: var(--toolbar-height);
 
         .p-toolbar {
           border-radius: 0;
+          height: 100%;
 
           > .p-toolbar-group-start {
             font-size: 1.3rem;

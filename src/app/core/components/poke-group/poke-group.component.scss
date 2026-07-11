@@ -9,6 +9,9 @@
           background-color: var(--primary-300);
           border-color: var(--primary-color);
           color: var(--primary-color-text);
+          position: sticky;
+          top: var(--toolbar-height, 3.5rem);
+          z-index: 100;
         }
         > .p-toggleable-content {
           > .p-panel-content {
