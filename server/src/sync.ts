@@ -10,12 +10,38 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const IMAGES_DIR = join(__dirname, '..', 'data', 'images');
 const IMAGE_CONCURRENCY = 16;
 
+/**
+ * pokemon-go-api leaves `assets: null` for these species even though real
+ * sprite art exists in its own asset repo at the standard `pm{dexNr}.icon.png`
+ * naming convention (confirmed by fetching the files directly) — an upstream
+ * linking gap, not evidence the species is unreleased like the ~69 other
+ * `assets: null` species genuinely are (those 404 at the same URL pattern).
+ * Filled in here so the rest of the pipeline can treat them like any other
+ * fully-described species, rather than special-casing them in transform.ts.
+ */
+const MISSING_ASSET_LINK_DEX_NUMBERS = new Set([807, 973]); // Zeraora, Flamigo
+
+function assetUrlsForDexNumber(dexNr: number): { image: string; shinyImage: string } {
+  const base = `https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm${dexNr}`;
+  return { image: `${base}.icon.png`, shinyImage: `${base}.s.icon.png` };
+}
+
+function patchMissingAssetLinks(pokedex: RawPokemon[]): RawPokemon[] {
+  return pokedex.map(pokemon => {
+    if (!MISSING_ASSET_LINK_DEX_NUMBERS.has(pokemon.dexNr) || pokemon.assets) {
+      return pokemon;
+    }
+    return { ...pokemon, assets: assetUrlsForDexNumber(pokemon.dexNr) };
+  });
+}
+
 async function fetchPokedex(): Promise<RawPokemon[]> {
   const response = await fetch(POKEDEX_URL);
   if (!response.ok) {
     throw new Error(`Failed to fetch pokedex.json: ${response.status} ${response.statusText}`);
   }
-  return (await response.json()) as RawPokemon[];
+  const pokedex = (await response.json()) as RawPokemon[];
+  return patchMissingAssetLinks(pokedex);
 }
 
 function imageFilename(imgUrl: string): string {
