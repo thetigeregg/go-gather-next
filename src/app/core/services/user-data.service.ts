@@ -5,9 +5,14 @@ import { PokedexType, ProgressEntry } from '@go-gather/shared';
 import { environment } from '../../../environments/environment';
 import { StorageService } from './storage.service';
 
+/** 'all' shows both; 'shiny'/'non-shiny' show only that half — lets shiny
+ * and non-shiny be tracked as fully separate lists within each pokedex
+ * (regular/mega/max), rather than shiny being a show/hide layered on top. */
+export type ShinyFilter = 'all' | 'shiny' | 'non-shiny';
+
 export interface UserSettings {
   pokedexType: PokedexType;
-  showShiny: boolean;
+  shinyFilter: ShinyFilter;
   showRegional: boolean;
   showAlternate: boolean;
   showGender: boolean;
@@ -20,7 +25,7 @@ export interface UserSettings {
 
 const DEFAULT_SETTINGS: UserSettings = {
   pokedexType: 'regular',
-  showShiny: true,
+  shinyFilter: 'all',
   showRegional: true,
   showAlternate: true,
   showGender: true,

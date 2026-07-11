@@ -4,12 +4,18 @@ import { MenuItem, TooltipOptions } from 'primeng/api';
 import { PokedexType, ProgressEntry } from '@go-gather/shared';
 import { ExcludedPatternsDialogComponent } from '../excluded-patterns-dialog/excluded-patterns-dialog.component';
 import { SearchStringsDialogComponent } from '../search-strings-dialog/search-strings-dialog.component';
-import { UserDataService, UserSettings } from '../../services/user-data.service';
+import { ShinyFilter, UserDataService, UserSettings } from '../../services/user-data.service';
 
 const POKEDEX_TYPE_LABELS: Record<PokedexType, string> = {
   regular: 'Regular Pokedex',
   mega: 'Mega Pokedex',
   max: 'Max Pokedex',
+};
+
+const SHINY_FILTER_LABELS: Record<ShinyFilter, string> = {
+  all: 'All Forms',
+  shiny: 'Shiny Only',
+  'non-shiny': 'Non-Shiny Only',
 };
 
 @Component({
@@ -23,6 +29,7 @@ export class SideMenuComponent {
   @ViewChild('importFileInput') importFileInput?: ElementRef<HTMLInputElement>;
 
   pokedexTypeItems: MenuItem[] = [];
+  shinyFilterItems: MenuItem[] = [];
   menuItems: MenuItem[] = [];
   showSearchStringsDialog = false;
   showExcludedPatternsDialog = false;
@@ -30,6 +37,7 @@ export class SideMenuComponent {
   constructor(private userDataService: UserDataService) {
     const userSettings = this.userDataService.getUserSettings();
     this.setPokedexTypeItems(userSettings);
+    this.setShinyFilterItems(userSettings);
     this.setMenuItems(userSettings);
   }
 
@@ -57,6 +65,30 @@ export class SideMenuComponent {
     ];
   }
 
+  private setShinyFilter(shinyFilter: ShinyFilter): void {
+    const userSettings = this.userDataService.getUserSettings();
+    const updatedSettings = { ...userSettings, shinyFilter };
+
+    this.userDataService.updateUserSettings(updatedSettings);
+
+    this.setShinyFilterItems(updatedSettings);
+  }
+
+  private setShinyFilterItems(userSettings: UserSettings): void {
+    const shinyFilters: ShinyFilter[] = ['all', 'shiny', 'non-shiny'];
+
+    this.shinyFilterItems = [
+      {
+        label: 'Shiny Filter',
+        items: shinyFilters.map(shinyFilter => ({
+          label: SHINY_FILTER_LABELS[shinyFilter],
+          icon: `pi ${userSettings.shinyFilter === shinyFilter ? 'pi-check' : 'pi-circle'}`,
+          command: () => this.setShinyFilter(shinyFilter),
+        })),
+      },
+    ];
+  }
+
   private toggleSetting(settingKey: keyof UserSettings): void {
     const userSettings = this.userDataService.getUserSettings();
     const currentSetting = !!userSettings[settingKey];
@@ -73,16 +105,6 @@ export class SideMenuComponent {
       {
         label: 'Options',
         items: [
-          {
-            label: 'Shiny Forms',
-            icon: `pi ${userSettings?.showShiny ? 'pi-check' : 'pi-times'}`,
-            command: () => this.toggleSetting('showShiny'),
-            tooltipOptions: {
-              tooltipLabel: 'Shiny color palette',
-              tooltipPosition: 'left',
-              tooltipEvent: 'hover',
-            } as TooltipOptions,
-          },
           {
             label: 'Alternate Forms',
             icon: `pi ${userSettings?.showAlternate ? 'pi-check' : 'pi-times'}`,

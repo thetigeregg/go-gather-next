@@ -67,7 +67,7 @@ export class SearchStringsDialogComponent {
       };
     }
 
-    if (userSettings.showShiny) {
+    if (userSettings.shinyFilter !== 'non-shiny') {
       const shinySearchString = this.searchStringService.getShinySearchString();
 
       if (shinySearchString) {
@@ -99,7 +99,7 @@ export class SearchStringsDialogComponent {
         });
       }
 
-      if (userSettings.showShiny) {
+      if (userSettings.shinyFilter !== 'non-shiny') {
         const shinyMaleSearchString = this.searchStringService.getShinyMaleSearchString();
 
         if (shinyMaleSearchString) {
@@ -127,7 +127,7 @@ export class SearchStringsDialogComponent {
 
       let allAltRegionConfigs = new Map([...defaultAltRegionConfigs]);
 
-      if (userSettings.showShiny) {
+      if (userSettings.shinyFilter !== 'non-shiny') {
         const shinyAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings('shiny');
 
         allAltRegionConfigs = new Map([...allAltRegionConfigs, ...shinyAltRegionConfigs]);

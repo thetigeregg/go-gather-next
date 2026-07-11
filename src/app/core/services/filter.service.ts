@@ -68,7 +68,11 @@ export class FilterService {
     userSettings: UserSettings,
     speciesHasPlainEntry: boolean
   ): boolean {
-    if (entry.isShiny && !userSettings.showShiny) {
+    if (userSettings.shinyFilter === 'shiny' && !entry.isShiny) {
+      return false;
+    }
+
+    if (userSettings.shinyFilter === 'non-shiny' && entry.isShiny) {
       return false;
     }
 
