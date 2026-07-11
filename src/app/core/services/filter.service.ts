@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { CatalogEntry } from '@go-gather/shared';
 import { PokeDataService } from './poke-data.service';
-import { UserSettings } from './user-data.service';
+import { UserDataService, UserSettings } from './user-data.service';
 
 export interface SpeciesGroup {
   dexNr: number;
@@ -19,7 +19,10 @@ export interface Generation {
   providedIn: 'root',
 })
 export class FilterService {
-  constructor(private pokeDataService: PokeDataService) {}
+  constructor(
+    private pokeDataService: PokeDataService,
+    private userDataService: UserDataService
+  ) {}
 
   groupPokemonByGeneration(userSettings: UserSettings): Generation[] {
     const excludedPatterns = this.compileExcludedPatterns(userSettings.excludedNamePatterns);
@@ -85,6 +88,10 @@ export class FilterService {
     }
 
     if (entry.isFemale && !userSettings.showGender) {
+      return false;
+    }
+
+    if (userSettings.showUncaughtOnly && this.userDataService.getItemState(entry.id)) {
       return false;
     }
 

@@ -45,5 +45,14 @@ export class AppComponent implements OnInit {
       .subscribe(userSettings => {
         this.generationToPokemonMap = this.filterService.groupPokemonByGeneration(userSettings);
       });
+
+    // Only "Uncaught Only" makes catch/uncatch actions change what's
+    // visible, so re-filtering on every progress change elsewhere would be
+    // wasted work — skip it unless that setting is actually in effect.
+    this.userDataService.listenForProgressChanges().subscribe(() => {
+      if (this.userSettings.showUncaughtOnly) {
+        this.generationToPokemonMap = this.filterService.groupPokemonByGeneration(this.userSettings);
+      }
+    });
   }
 }

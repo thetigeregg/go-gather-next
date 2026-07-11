@@ -106,6 +106,16 @@ export class SideMenuComponent {
         label: 'Options',
         items: [
           {
+            label: 'Uncaught Only',
+            icon: `pi ${userSettings?.showUncaughtOnly ? 'pi-check' : 'pi-times'}`,
+            command: () => this.toggleSetting('showUncaughtOnly'),
+            tooltipOptions: {
+              tooltipLabel: 'Hide Pokemon already marked caught',
+              tooltipPosition: 'left',
+              tooltipEvent: 'hover',
+            } as TooltipOptions,
+          },
+          {
             label: 'Alternate Forms',
             icon: `pi ${userSettings?.showAlternate ? 'pi-check' : 'pi-times'}`,
             command: () => this.toggleSetting('showAlternate'),

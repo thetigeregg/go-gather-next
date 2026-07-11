@@ -16,6 +16,8 @@ export interface UserSettings {
   showRegional: boolean;
   showAlternate: boolean;
   showGender: boolean;
+  /** When true, entries already marked caught are hidden from the list. */
+  showUncaughtOnly: boolean;
   /** Case-insensitive regex patterns; any entry whose name matches one is hidden. */
   excludedNamePatterns: string[];
   /** National dex numbers to hide entirely — e.g. species pokemon-go-api
@@ -29,6 +31,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   showRegional: true,
   showAlternate: true,
   showGender: true,
+  showUncaughtOnly: false,
   excludedNamePatterns: ['\\(Copy \\d{4}\\)'],
   excludedDexNumbers: [],
 };
@@ -40,6 +43,7 @@ export class UserDataService {
   private entryStates = new Map<string, boolean>();
   private userSettings: UserSettings = DEFAULT_SETTINGS;
   private _userSettingsChange$ = new Subject<UserSettings>();
+  private _progressChange$ = new Subject<void>();
 
   constructor(
     private http: HttpClient,
@@ -75,6 +79,7 @@ export class UserDataService {
 
   setEntryState(catalogEntryId: string, caught: boolean): void {
     this.entryStates.set(catalogEntryId, caught);
+    this._progressChange$.next();
 
     this.http
       .put(`${environment.apiBaseUrl}/api/progress/${catalogEntryId}`, { caught })
@@ -83,6 +88,10 @@ export class UserDataService {
           console.error(`Failed to save progress for ${catalogEntryId}`, err);
         },
       });
+  }
+
+  listenForProgressChanges(): Observable<void> {
+    return this._progressChange$.asObservable();
   }
 
   toggleEntryState(catalogEntryId: string): void {
