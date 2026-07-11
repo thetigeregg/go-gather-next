@@ -24,6 +24,7 @@ export class SettingsDialogComponent {
       this.patterns = [...userSettings.excludedNamePatterns];
       this.dexNumbers = userSettings.excludedDexNumbers.map(String);
       this.shinyDexNumbers = userSettings.excludedShinyDexNumbers.map(String);
+      this.userTags = [...userSettings.userTags];
     }
 
     this._visible = newVisible;
@@ -38,6 +39,7 @@ export class SettingsDialogComponent {
   patterns: string[] = [];
   dexNumbers: string[] = [];
   shinyDexNumbers: string[] = [];
+  userTags: string[] = [];
 
   constructor(private userDataService: UserDataService) {}
 
@@ -57,6 +59,10 @@ export class SettingsDialogComponent {
     this.shinyDexNumbers = this.shinyDexNumbers.filter(value => /^\d+$/.test(value.trim()));
     const excludedShinyDexNumbers = this.shinyDexNumbers.map(Number);
     this.userDataService.updateUserSettings({ excludedShinyDexNumbers });
+  }
+
+  userTagsChanged(): void {
+    this.userDataService.updateUserSettings({ userTags: this.userTags });
   }
 
   exportBundle(): void {
@@ -96,6 +102,7 @@ export class SettingsDialogComponent {
             this.patterns = [...userSettings.excludedNamePatterns];
             this.dexNumbers = userSettings.excludedDexNumbers.map(String);
             this.shinyDexNumbers = userSettings.excludedShinyDexNumbers.map(String);
+            this.userTags = [...userSettings.userTags];
           },
           error: err => console.error('Failed to import data', err),
         });
@@ -115,6 +122,7 @@ export class SettingsDialogComponent {
         excludedNamePatterns: this.userDataService.getUserSettings().excludedNamePatterns,
         excludedDexNumbers: this.userDataService.getUserSettings().excludedDexNumbers,
         excludedShinyDexNumbers: this.userDataService.getUserSettings().excludedShinyDexNumbers,
+        userTags: this.userDataService.getUserSettings().userTags,
       };
     }
 
@@ -131,6 +139,7 @@ export class SettingsDialogComponent {
         excludedNamePatterns: bundle.excludedNamePatterns ?? [],
         excludedDexNumbers: bundle.excludedDexNumbers ?? [],
         excludedShinyDexNumbers: bundle.excludedShinyDexNumbers ?? [],
+        userTags: bundle.userTags ?? [],
       };
     }
 

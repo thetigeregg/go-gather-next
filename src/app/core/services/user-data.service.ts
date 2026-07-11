@@ -27,6 +27,10 @@ export interface UserSettings {
   /** National dex numbers whose shiny entries are hidden — e.g. a species is
    * released but its shiny form isn't out yet. */
   excludedShinyDexNumbers: number[];
+  /** Custom tags the user has assigned to Pokemon in-game — kept here as a
+   * reference list (not tied to any catalog entry) so search strings can be
+   * built for them the same way nicknames are searched in-game. */
+  userTags: string[];
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -40,6 +44,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   excludedNamePatterns: ['\\(Copy \\d{4}\\)'],
   excludedDexNumbers: [],
   excludedShinyDexNumbers: [],
+  userTags: [],
 };
 
 @Injectable({
@@ -121,6 +126,7 @@ export class UserDataService {
       excludedNamePatterns: this.userSettings.excludedNamePatterns,
       excludedDexNumbers: this.userSettings.excludedDexNumbers,
       excludedShinyDexNumbers: this.userSettings.excludedShinyDexNumbers,
+      userTags: this.userSettings.userTags,
     };
   }
 
@@ -132,6 +138,7 @@ export class UserDataService {
       excludedNamePatterns: bundle.excludedNamePatterns,
       excludedDexNumbers: bundle.excludedDexNumbers,
       excludedShinyDexNumbers: bundle.excludedShinyDexNumbers,
+      userTags: bundle.userTags,
     });
 
     return this.http
