@@ -50,15 +50,12 @@
                   class="preset-editor-rule-value" />
               }
               @case ('tagPicker') {
-                <select
+                <p-dropdown
+                  [options]="userTags"
                   [ngModel]="editableRule.freeTextValue"
                   (ngModelChange)="editableRule.freeTextValue = $event; updatePreview()"
-                  class="preset-editor-rule-value preset-editor-native-select">
-                  <option [ngValue]="''" disabled>Select a tag...</option>
-                  @for (tag of userTags; track tag) {
-                    <option [ngValue]="tag">{{ tag }}</option>
-                  }
-                </select>
+                  placeholder="Select a tag..."
+                  styleClass="preset-editor-rule-value" />
               }
               @case ('enum') {
                 <p-dropdown
