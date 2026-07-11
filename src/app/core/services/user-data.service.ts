@@ -16,6 +16,7 @@ export interface UserSettings {
   showRegional: boolean;
   showAlternate: boolean;
   showGender: boolean;
+  showCostume: boolean;
   /** When true, entries already marked caught are hidden from the list. */
   showUncaughtOnly: boolean;
   /** Case-insensitive regex patterns; any entry whose name matches one is hidden. */
@@ -31,6 +32,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   showRegional: true,
   showAlternate: true,
   showGender: true,
+  showCostume: true,
   showUncaughtOnly: false,
   excludedNamePatterns: ['\\(Copy \\d{4}\\)'],
   excludedDexNumbers: [],

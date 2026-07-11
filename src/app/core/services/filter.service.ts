@@ -83,7 +83,11 @@ export class FilterService {
       return false;
     }
 
-    if ((entry.form || entry.costume) && !userSettings.showAlternate && speciesHasPlainEntry) {
+    if (entry.form && !userSettings.showAlternate && speciesHasPlainEntry) {
+      return false;
+    }
+
+    if (entry.costume && !userSettings.showCostume && speciesHasPlainEntry) {
       return false;
     }
 

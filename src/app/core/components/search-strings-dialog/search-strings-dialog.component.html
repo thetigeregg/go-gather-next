@@ -29,5 +29,12 @@
         groupName="Gender Search Strings">
       </app-multi-search-string>
     }
+
+    @if (costumeConfigs) {
+      <app-multi-search-string
+        [configs]="costumeConfigs"
+        groupName="Costume Search Strings">
+      </app-multi-search-string>
+    }
   </ng-template>
 </p-dialog>

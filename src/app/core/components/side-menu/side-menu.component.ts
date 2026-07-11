@@ -157,6 +157,12 @@ export class SideMenuComponent {
             'Forms with gender differences',
             userSettings
           ),
+          this.toggleMenuItem(
+            'Costumes',
+            'showCostume',
+            'Costume Pokemon (e.g. Holiday, Party Hat)',
+            userSettings
+          ),
         ],
       },
       {

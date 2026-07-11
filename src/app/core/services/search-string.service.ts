@@ -78,6 +78,18 @@ export class SearchStringService {
     return this.getSearchString('shiny', 'female');
   }
 
+  getCostumeSearchString(desiredPalette: Palette = 'default'): string | null {
+    return this.getSearchString(desiredPalette, 'genderless', null, true);
+  }
+
+  getCostumeMaleSearchString(desiredPalette: Palette = 'default'): string | null {
+    return this.getSearchString(desiredPalette, 'male', null, true);
+  }
+
+  getCostumeFemaleSearchString(desiredPalette: Palette = 'default'): string | null {
+    return this.getSearchString(desiredPalette, 'female', null, true);
+  }
+
   getAltRegionSearchStrings(desiredPalette: Palette = 'default'): Map<string, string> {
     const altRegions: Region[] = [Region.Alola, Region.Galar, Region.Hisui, Region.Paldea];
     const searchStrings = new Map<string, string>();
@@ -115,7 +127,8 @@ export class SearchStringService {
   private getSearchString(
     desiredPalette: Palette,
     desiredGender: GenderFilter = 'genderless',
-    desiredAltRegion: Region | null = null
+    desiredAltRegion: Region | null = null,
+    desiredCostume = false
   ): string | null {
     const missingEntriesForConfig = this.missingEntries.filter(entry => {
       if (desiredPalette === 'default' && entry.isShiny) {
@@ -123,6 +136,14 @@ export class SearchStringService {
       }
 
       if (desiredPalette === 'shiny' && !entry.isShiny) {
+        return false;
+      }
+
+      if (desiredCostume && !entry.costume) {
+        return false;
+      }
+
+      if (!desiredCostume && entry.costume) {
         return false;
       }
 
@@ -174,6 +195,16 @@ export class SearchStringService {
       searchString = `${desiredAltRegion.toString().toLowerCase()}&${searchString}`;
     }
 
-    return `${searchString}&!${this.excludes.join('&!')}`;
+    if (desiredCostume) {
+      searchString = `costume&${searchString}`;
+    }
+
+    // "costume" is a real category now (see desiredCostume above), so it's
+    // excluded from the hardcoded suffix here to avoid contradicting a
+    // costume search string with its own `&!costume`, while still keeping
+    // costumes out of every other (non-costume) category's results.
+    const excludes = desiredCostume ? this.excludes.filter(term => term !== 'costume') : this.excludes;
+
+    return `${searchString}&!${excludes.join('&!')}`;
   }
 }

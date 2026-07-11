@@ -52,6 +52,7 @@ export class SearchStringsDialogComponent {
   shinyConfig: SearchStringConfig | null = null;
   genderConfigs: SearchStringConfig[] | null = null;
   altRegionConfigs: SearchStringConfig[] | null = null;
+  costumeConfigs: SearchStringConfig[] | null = null;
 
   constructor(
     private searchStringService: SearchStringService,
@@ -63,6 +64,7 @@ export class SearchStringsDialogComponent {
     this.shinyConfig = null;
     this.genderConfigs = null;
     this.altRegionConfigs = null;
+    this.costumeConfigs = null;
 
     this.searchStringService.init();
     this.createConfigs();
@@ -171,6 +173,47 @@ export class SearchStringsDialogComponent {
         value: regionString,
       })),
     ];
+
+    const costumeConfigs: SearchStringConfig[] = [];
+
+    const costumeSearchString = this.searchStringService.getCostumeSearchString();
+
+    if (costumeSearchString) {
+      costumeConfigs.push({ name: 'Costume (Non-Shiny)', value: costumeSearchString });
+    }
+
+    const costumeShinySearchString = this.searchStringService.getCostumeSearchString('shiny');
+
+    if (costumeShinySearchString) {
+      costumeConfigs.push({ name: 'Costume (Shiny)', value: costumeShinySearchString });
+    }
+
+    const costumeMaleSearchString = this.searchStringService.getCostumeMaleSearchString();
+
+    if (costumeMaleSearchString) {
+      costumeConfigs.push({ name: 'Costume Male (Non-Shiny)', value: costumeMaleSearchString });
+    }
+
+    const costumeFemaleSearchString = this.searchStringService.getCostumeFemaleSearchString();
+
+    if (costumeFemaleSearchString) {
+      costumeConfigs.push({ name: 'Costume Female (Non-Shiny)', value: costumeFemaleSearchString });
+    }
+
+    const costumeShinyMaleSearchString = this.searchStringService.getCostumeMaleSearchString('shiny');
+
+    if (costumeShinyMaleSearchString) {
+      costumeConfigs.push({ name: 'Costume Male (Shiny)', value: costumeShinyMaleSearchString });
+    }
+
+    const costumeShinyFemaleSearchString =
+      this.searchStringService.getCostumeFemaleSearchString('shiny');
+
+    if (costumeShinyFemaleSearchString) {
+      costumeConfigs.push({ name: 'Costume Female (Shiny)', value: costumeShinyFemaleSearchString });
+    }
+
+    this.costumeConfigs = costumeConfigs;
   }
 
   dialogHidden(): void {
