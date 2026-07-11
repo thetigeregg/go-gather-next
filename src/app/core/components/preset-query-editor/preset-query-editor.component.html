@@ -7,6 +7,7 @@
   [(visible)]="visible"
   focusOnShow="false">
   <ng-template pTemplate="content">
+    @if (visible) {
     <label for="preset-name" class="preset-editor-label">Name</label>
     <input
       id="preset-name"
@@ -27,7 +28,7 @@
           <div class="preset-editor-rule">
             <p-dropdown
               [options]="termCategories"
-              [(ngModel)]="editableRule.selectedCategory"
+              [ngModel]="editableRule.selectedCategory"
               (ngModelChange)="ruleCategoryChanged(editableRule, $event)"
               styleClass="preset-editor-rule-category" />
 
@@ -41,29 +42,23 @@
 
             @switch (editableRule.catalogEntry.inputKind) {
               @case ('freeText') {
-                @if (editableRule.catalogEntry.kind === 'tag') {
-                  <p-dropdown
-                    [options]="userTags"
-                    [(ngModel)]="editableRule.freeTextValue"
-                    (ngModelChange)="updatePreview()"
-                    placeholder="Select a tag..."
-                    styleClass="preset-editor-rule-value" />
-                } @else {
-                  <input
-                    type="text"
-                    pInputText
-                    [(ngModel)]="editableRule.freeTextValue"
-                    (ngModelChange)="updatePreview()"
-                    class="preset-editor-rule-value" />
-                }
-              }
-              @case ('tagPicker') {
-                <p-dropdown
-                  [options]="userTags"
+                <input
+                  type="text"
+                  pInputText
                   [(ngModel)]="editableRule.freeTextValue"
                   (ngModelChange)="updatePreview()"
-                  placeholder="Select a tag..."
-                  styleClass="preset-editor-rule-value" />
+                  class="preset-editor-rule-value" />
+              }
+              @case ('tagPicker') {
+                <select
+                  [ngModel]="editableRule.freeTextValue"
+                  (ngModelChange)="editableRule.freeTextValue = $event; updatePreview()"
+                  class="preset-editor-rule-value preset-editor-native-select">
+                  <option [ngValue]="''" disabled>Select a tag...</option>
+                  @for (tag of userTags; track tag) {
+                    <option [ngValue]="tag">{{ tag }}</option>
+                  }
+                </select>
               }
               @case ('enum') {
                 <p-dropdown
@@ -176,5 +171,6 @@
       <p-button label="Cancel" severity="secondary" (onClick)="cancelClicked()" />
       <p-button label="Save" (onClick)="saveClicked()" [disabled]="!name" />
     </div>
+    }
   </ng-template>
 </p-dialog>

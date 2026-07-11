@@ -101,26 +101,12 @@ function defaultValueForCatalogEntry(catalogEntry: TermCatalogEntry): SearchTerm
   }
 }
 
-function toEditableRule(rule: PresetQueryRule): EditableRule {
-  const catalogEntry = getTermCatalogEntry(rule.term.kind);
-  const term = rule.term;
-
-  const editable: EditableRule = {
-    rule,
-    catalogEntry,
-    selectedCategory: catalogEntry.category,
-    freeTextValue: '',
-    enumValue: '',
-    numericField: catalogEntry.fieldOptions?.[0] ?? '',
-    numericExact: null,
-    numericMin: null,
-    numericMax: null,
-    numericUseRange: false,
-    statRatingField: catalogEntry.fieldOptions?.[0] ?? '',
-    statRatingValue: 0,
-    smallEnumValue: catalogEntry.smallEnumRange?.min ?? 0,
-  };
-
+/** Writes `term`'s value onto an already-constructed `EditableRule`'s
+ * form-field properties (freeTextValue, enumValue, numeric fields, etc).
+ * Split out from `toEditableRule` so the deferred-value workaround (see
+ * ngOnChanges) can re-apply just the value half a tick later, onto the same
+ * object, without rebuilding `catalogEntry`/`selectedCategory`. */
+function applyTermValue(editable: EditableRule, term: SearchTermData): void {
   switch (term.kind) {
     case 'name':
     case 'family':
@@ -168,6 +154,28 @@ function toEditableRule(rule: PresetQueryRule): EditableRule {
     case 'special':
       break;
   }
+}
+
+function toEditableRule(rule: PresetQueryRule): EditableRule {
+  const catalogEntry = getTermCatalogEntry(rule.term.kind);
+
+  const editable: EditableRule = {
+    rule,
+    catalogEntry,
+    selectedCategory: catalogEntry.category,
+    freeTextValue: '',
+    enumValue: '',
+    numericField: catalogEntry.fieldOptions?.[0] ?? '',
+    numericExact: null,
+    numericMin: null,
+    numericMax: null,
+    numericUseRange: false,
+    statRatingField: catalogEntry.fieldOptions?.[0] ?? '',
+    statRatingValue: 0,
+    smallEnumValue: catalogEntry.smallEnumRange?.min ?? 0,
+  };
+
+  applyTermValue(editable, rule.term);
 
   return editable;
 }
@@ -252,7 +260,9 @@ export class PresetQueryEditorComponent implements OnChanges {
   userTags: string[] = [];
   previewString: string | null = null;
 
-  constructor(private userDataService: UserDataService) {}
+  constructor(private userDataService: UserDataService) {
+    this.userTags = this.userDataService.getUserSettings().userTags;
+  }
 
   ngOnChanges(): void {
     if (!this.visible) {
@@ -265,7 +275,7 @@ export class PresetQueryEditorComponent implements OnChanges {
       this.name = this.preset.name;
       this.groups = this.preset.groups.map(group => ({
         group,
-        rules: group.rules.map(toEditableRule),
+        rules: group.rules.map(rule => toEditableRule(rule)),
       }));
     } else {
       this.name = '';
@@ -304,12 +314,33 @@ export class PresetQueryEditorComponent implements OnChanges {
   }
 
   ruleCategoryChanged(rule: EditableRule, category: string): void {
+    rule.selectedCategory = category;
+
+    // Guards against resetting the rule's term/value when this fires with
+    // the rule's own current category (e.g. a spurious re-emit from the
+    // dropdown during initial render) — only actually switching category
+    // should reset the term to that category's first kind.
+    if (category === rule.catalogEntry.category) {
+      return;
+    }
+
     const firstKindInCategory = this.termsForCategory(category)[0];
     this.ruleKindChanged(rule, firstKindInCategory.kind);
-    rule.selectedCategory = category;
   }
 
   ruleKindChanged(rule: EditableRule, kind: SearchTermData['kind']): void {
+    // Guards against resetting the rule's value when this fires with the
+    // rule's own current kind — PrimeNG's p-dropdown can spuriously re-emit
+    // (ngModelChange) with the already-selected value during its own
+    // initial render (its [options] and [ngModel] don't always settle in
+    // the same change-detection pass), and without this guard that wiped
+    // out a freshly-loaded rule's value (e.g. a saved tag) back to blank
+    // the moment the editor opened for editing, before the user touched
+    // anything.
+    if (kind === rule.catalogEntry.kind) {
+      return;
+    }
+
     const catalogEntry = getTermCatalogEntry(kind);
     const term = defaultValueForCatalogEntry(catalogEntry);
     const replacement = toEditableRule({ id: rule.rule.id, term, negate: rule.rule.negate });
