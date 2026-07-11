@@ -600,7 +600,13 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
       continue;
     }
 
-    const regionEntries = regionPokemonToEntries(regionForm, order, pokemon.id, genderedFormKeys);
+    const regionEntries = regionPokemonToEntries(
+      regionForm,
+      order,
+      pokemon.id,
+      genderedFormKeys,
+      speciesName
+    );
     entries.push(...regionEntries);
     order += regionEntries.length;
   }
@@ -627,7 +633,11 @@ export function regionPokemonToEntries(
    * species' assetForms (see Sneasel/HISUIAN in pokemonToEntries) — if so,
    * this male row gets the ♂ symbol so it doesn't look unmarked next to her. */
   rootSpeciesId?: string,
-  genderedFormKeys?: Set<string>
+  genderedFormKeys?: Set<string>,
+  /** The root species' own name, used only to detect when this region
+   * form's own `names.English` is a generic copy of it (see hasGenericName
+   * below) rather than a real distinguishing label. */
+  rootSpeciesName?: string
 ): CatalogEntry[] {
   const speciesName = regionPokemon.names.English;
   const region = regionFromFormId(regionPokemon.formId);
@@ -645,7 +655,18 @@ export function regionPokemonToEntries(
     // are real, separately-catchable variants worth tracking even where
     // pokemon-go-api hasn't published unique art for them yet.
     const isApexShadowForm = regionPokemon.formId.endsWith('_S');
-    const displayName = isApexShadowForm ? `Apex Shadow ${speciesName}` : speciesName;
+    // pokemon-go-api occasionally leaves a regionForms entry's own name
+    // identical to the plain species name — e.g. Darmanitan's Galarian
+    // Standard/Zen forms are both just "Darmanitan", indistinguishable from
+    // each other and from the base species. When that happens, fall back to
+    // a label built from the formId's own suffix (the same "Species (Suffix)"
+    // convention used elsewhere), since that suffix reliably encodes the
+    // real distinguishing info the API's own name field failed to surface.
+    const hasGenericName = speciesName === rootSpeciesName && !!regionSuffix;
+    const fallbackName = hasGenericName
+      ? `${speciesName} (${readableFormLabel(regionSuffix!)})`
+      : speciesName;
+    const displayName = isApexShadowForm ? `Apex Shadow ${speciesName}` : fallbackName;
     const base = {
       ...baseFields(regionPokemon, speciesName),
       name: isGenderedForm ? `${displayName} ♂` : displayName,
@@ -665,7 +686,8 @@ export function regionPokemonToEntries(
       nestedRegionForm,
       order,
       rootSpeciesId,
-      genderedFormKeys
+      genderedFormKeys,
+      rootSpeciesName
     );
     entries.push(...nestedEntries);
     order += nestedEntries.length;
