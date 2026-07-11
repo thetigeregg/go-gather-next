@@ -108,6 +108,23 @@
   word-break: break-word;
 }
 
+.preset-editor-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-1x);
+  background-color: #fff3cd;
+  color: #664d03;
+  border: 1px solid #ffe69c;
+  border-radius: var(--border-radius);
+  padding: var(--spacing-2x);
+  margin-bottom: var(--spacing-2x);
+  font-size: 0.85rem;
+
+  i {
+    margin-top: 0.15rem;
+  }
+}
+
 .preset-editor-footer {
   display: flex;
   justify-content: flex-end;

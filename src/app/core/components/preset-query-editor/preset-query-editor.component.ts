@@ -264,6 +264,16 @@ export class PresetQueryEditorComponent implements OnChanges {
   groups: EditableGroup[] = [];
   userTags: string[] = [];
   previewString: string | null = null;
+  /** Empirically confirmed in-game: a negated tag (`!#...`) anywhere before
+   * a comma breaks the comma's OR-split — everything after that comma gets
+   * ignored, even though the string's own precedence rules (comma binds
+   * looser than &) say it shouldn't. Verified directly: `a,b&!#tag` return
+   * counts add up correctly (union), but `a&!#tag,b` and `a&!#tag,b&!#tag`
+   * both collapse to just `a&!#tag`'s count — a real Pokemon GO search-bar
+   * parser quirk, not a bug in this app's query engine. Only the LAST group
+   * is safe to contain a negated tag; this flag warns when an earlier one
+   * does. */
+  hasUnsafeNegatedTagBeforeOr = false;
 
   constructor(private userDataService: UserDataService) {
     this.userTags = this.userDataService.getUserSettings().userTags;
@@ -357,6 +367,15 @@ export class PresetQueryEditorComponent implements OnChanges {
   updatePreview(): void {
     const preset = this.buildPresetQuery();
     this.previewString = compilePresetQuery(preset);
+
+    // Only groups before the last one matter — a negated tag in the final
+    // group has no comma after it to break.
+    const nonFinalGroups = this.groups.slice(0, -1);
+    this.hasUnsafeNegatedTagBeforeOr = nonFinalGroups.some(editableGroup =>
+      editableGroup.rules.some(
+        rule => rule.rule.negate && (rule.catalogEntry.kind === 'tag' || rule.catalogEntry.kind === 'hasTag')
+      )
+    );
   }
 
   private buildPresetQuery(): PresetQuery {

@@ -165,6 +165,17 @@
       <div class="preset-editor-preview-value">{{ previewString ?? '(no rules yet)' }}</div>
     </div>
 
+    @if (hasUnsafeNegatedTagBeforeOr) {
+      <div class="preset-editor-warning">
+        <i class="pi pi-exclamation-triangle"></i>
+        A negated tag rule (e.g. "Negate" on a User Tag or Has Any Tag) appears in a group that
+        isn't the last one. In-game, the search bar's comma (OR) stops working correctly once a
+        negated tag appears before it — everything after that comma gets ignored, even though the
+        rest of this preset's OR logic is otherwise correct. Move negated tag rules to the last
+        group only, or expect this preset to only match its first group's results in-game.
+      </div>
+    }
+
     <div class="preset-editor-footer">
       <p-button label="Cancel" severity="secondary" (onClick)="cancelClicked()" />
       <p-button label="Save" (onClick)="saveClicked()" [disabled]="!name" />
