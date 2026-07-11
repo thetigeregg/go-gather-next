@@ -17,6 +17,11 @@
           > .p-toolbar-group-start {
             font-size: 1.3rem;
           }
+
+          > .p-toolbar-group-end {
+            display: flex;
+            gap: var(--spacing-1x);
+          }
         }
       }
     }

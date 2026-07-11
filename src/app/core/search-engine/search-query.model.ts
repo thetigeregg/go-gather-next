@@ -104,15 +104,12 @@ export type SearchTerm =
   | { kind: 'name'; value: string }
   | { kind: 'family'; value: string }
   | { kind: 'nickname'; value: string }
-  /** A user-defined tag (Settings > User Tags). Not real Pokemon GO search
-   * syntax — the game searches tags as plain quoted text, same as a nickname
-   * — but this app prefixes tags with "#" in generated search strings as a
-   * stylistic marker so a rendered query reads clearly as "this segment is
-   * one of my custom tags," distinct from a nickname/species name. */
+  /** A user-defined tag (Settings > User Tags), searched via the game's `#`
+   * tag-search prefix followed by the tag name unquoted, e.g. `#Trade`. */
   | { kind: 'tag'; value: string }
   /** Matches any Pokemon that has at least one user tag set — the DataJar
    * preset system's "HasTag" wildcard, which compiles to the bare `#`
-   * symbol (no quoted tag name). */
+   * symbol (no tag name). */
   | { kind: 'hasTag' }
   | { kind: 'region'; value: Region }
   | { kind: 'keyword'; value: SimpleKeyword }

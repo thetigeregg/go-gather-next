@@ -1,7 +1,16 @@
 <main class="main">
   <p-toolbar>
     <div class="p-toolbar-group-start">{{ headerText }}</div>
-    <div class="p-toolbar-group-end"></div>
+    <div class="p-toolbar-group-end">
+      <p-button label="Export Data" icon="pi pi-download" size="small" (onClick)="exportBundle()" />
+      <p-button label="Import Data" icon="pi pi-upload" size="small" (onClick)="triggerImport()" />
+      <input
+        #importFileInput
+        type="file"
+        accept="application/json"
+        hidden
+        (change)="onImportFileSelected($event)" />
+    </div>
   </p-toolbar>
 
   <div class="main-content">

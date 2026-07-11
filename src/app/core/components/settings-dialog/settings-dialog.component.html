@@ -46,8 +46,7 @@
     <h4 class="settings-section-header">User Tags</h4>
     <p class="settings-hint">
       Custom tags you've assigned to Pokemon in-game. Kept here as a reference list — add a tag
-      below the same way you'd type it into the in-game search bar (in quotes) to find Pokemon
-      tagged with it.
+      below exactly as it appears in-game to find Pokemon tagged with it.
     </p>
     <p-chips
       [(ngModel)]="userTags"
@@ -55,17 +54,5 @@
       placeholder="Add a tag..."
       styleClass="settings-chips"
       [addOnBlur]="true" />
-
-    <h4 class="settings-section-header">Data</h4>
-    <div class="settings-data-actions">
-      <p-button label="Export Data" icon="pi pi-download" (onClick)="exportBundle()" />
-      <p-button label="Import Data" icon="pi pi-upload" (onClick)="triggerImport()" />
-    </div>
-    <input
-      #importFileInput
-      type="file"
-      accept="application/json"
-      hidden
-      (change)="onImportFileSelected($event)" />
   </ng-template>
 </p-dialog>

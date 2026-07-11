@@ -27,11 +27,6 @@
   color: var(--text-color-secondary);
 }
 
-.settings-data-actions {
-  display: flex;
-  gap: var(--spacing-2x);
-}
-
 ::ng-deep {
   .settings-chips {
     width: 100%;
