@@ -2,38 +2,74 @@
   .sidebar-menu-group {
     position: fixed;
     right: 0;
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--toolbar-height, 3.5rem);
+    bottom: 0;
+    width: 220px;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--spacing-1x);
+    padding: var(--spacing-1x);
+    overflow-y: auto;
   }
 
-  // `MenuItem.styleClass` lands directly on PrimeNG's own <li class="p-menuitem">
-  // element, outside this component's own template — ::ng-deep is required
-  // to reach it. Gives the currently-active checkbox/radio-style item (the
-  // ones whose icon is pi-check) the theme's amber accent instead of
-  // looking identical to the unselected options next to it.
   ::ng-deep {
-    .menu-item-selected {
-      .p-menuitem-link {
-        background-color: var(--primary-300);
+    p-accordion {
+      .p-accordion-header-link {
+        padding: var(--spacing-1x) var(--spacing-2x);
+        font-size: 0.9rem;
+      }
 
-        .p-menuitem-icon,
-        .p-menuitem-text {
-          color: var(--primary-color-text);
-          font-weight: 600;
-        }
+      .p-accordion-content {
+        padding: var(--spacing-half) var(--spacing-1x);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
       }
     }
+  }
 
-    // The inactive side of the same checkbox/radio-style items — a light
-    // gray background so it visually recedes next to the amber-highlighted
-    // selected one, rather than the two looking equally weighted.
-    .menu-item-disabled {
-      .p-menuitem-link {
-        background-color: #e0e0e0;
-      }
+  .sidebar-option {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-half);
+    width: 100%;
+    padding: var(--spacing-half) var(--spacing-1x);
+    border: none;
+    border-radius: var(--border-radius);
+    background-color: #e0e0e0;
+    color: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      filter: brightness(0.95);
+    }
+  }
+
+  // Gives the currently-active option the theme's amber accent instead of
+  // looking identical to the unselected options next to it.
+  .sidebar-option-selected {
+    background-color: var(--primary-300);
+    color: var(--primary-color-text);
+    font-weight: 600;
+  }
+
+  .sidebar-settings-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-half);
+    padding: var(--spacing-1x);
+    border: none;
+    border-radius: var(--border-radius);
+    background-color: var(--primary-300);
+    color: var(--primary-color-text);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      filter: brightness(0.95);
     }
   }
 }

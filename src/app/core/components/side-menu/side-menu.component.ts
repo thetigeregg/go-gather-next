@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
-import { MenuModule } from 'primeng/menu';
-import { MenuItem, TooltipOptions } from 'primeng/api';
+import { AccordionModule } from 'primeng/accordion';
 import { PokedexType } from '@go-gather/shared';
 import { SettingsDialogComponent } from '../settings-dialog/settings-dialog.component';
 import { SearchStringsDialogComponent } from '../search-strings-dialog/search-strings-dialog.component';
@@ -52,11 +51,27 @@ const REGION_FILTER_OPTIONS: RegionFilter[] = [
   'paldea',
 ];
 
+const POKEDEX_TYPE_OPTIONS: PokedexType[] = ['regular', 'mega', 'max'];
+const SHINY_FILTER_OPTIONS: ShinyFilter[] = ['all', 'shiny', 'non-shiny'];
+
+interface RadioOption {
+  label: string;
+  isSelected: boolean;
+  command: () => void;
+}
+
+interface ToggleOption {
+  label: string;
+  tooltip: string;
+  isOn: boolean;
+  command: () => void;
+}
+
 @Component({
   selector: 'app-side-menu',
   standalone: true,
   imports: [
-    MenuModule,
+    AccordionModule,
     SearchStringsDialogComponent,
     PresetQueriesDialogComponent,
     SettingsDialogComponent,
@@ -65,203 +80,107 @@ const REGION_FILTER_OPTIONS: RegionFilter[] = [
   styleUrl: './side-menu.component.scss',
 })
 export class SideMenuComponent {
-  pokedexTypeItems: MenuItem[] = [];
-  shinyFilterItems: MenuItem[] = [];
-  regionFilterItems: MenuItem[] = [];
-  menuItems: MenuItem[] = [];
-  settingsMenuItems: MenuItem[] = [];
+  pokedexTypeOptions: RadioOption[] = [];
+  shinyFilterOptions: RadioOption[] = [];
+  regionFilterOptions: RadioOption[] = [];
+  toggleOptions: ToggleOption[] = [];
+
+  pokedexTypeHeader = '';
+  shinyFilterHeader = '';
+  regionFilterHeader = '';
+  optionsHeader = 'Options';
+
   showSearchStringsDialog = false;
   showPresetQueriesDialog = false;
   showSettingsDialog = false;
 
   constructor(private userDataService: UserDataService) {
-    const userSettings = this.userDataService.getUserSettings();
-    this.setPokedexTypeItems(userSettings);
-    this.setShinyFilterItems(userSettings);
-    this.setRegionFilterItems(userSettings);
-    this.setMenuItems(userSettings);
-    this.setSettingsMenuItems();
+    this.refresh(this.userDataService.getUserSettings());
   }
 
-  private setPokedexType(pokedexType: PokedexType): void {
-    const userSettings = this.userDataService.getUserSettings();
-    const updatedSettings = { ...userSettings, pokedexType };
+  private refresh(userSettings: UserSettings): void {
+    this.pokedexTypeHeader = `Pokedex: ${POKEDEX_TYPE_LABELS[userSettings.pokedexType]}`;
+    this.shinyFilterHeader = `Shiny Filter: ${SHINY_FILTER_LABELS[userSettings.shinyFilter]}`;
+    this.regionFilterHeader = `Region: ${REGION_FILTER_LABELS[userSettings.regionFilter]}`;
 
-    this.userDataService.updateUserSettings(updatedSettings);
+    this.pokedexTypeOptions = POKEDEX_TYPE_OPTIONS.map(pokedexType => ({
+      label: POKEDEX_TYPE_LABELS[pokedexType],
+      isSelected: userSettings.pokedexType === pokedexType,
+      command: () => this.updateSettings({ pokedexType }),
+    }));
 
-    this.setPokedexTypeItems(updatedSettings);
-  }
+    this.shinyFilterOptions = SHINY_FILTER_OPTIONS.map(shinyFilter => ({
+      label: SHINY_FILTER_LABELS[shinyFilter],
+      isSelected: userSettings.shinyFilter === shinyFilter,
+      command: () => this.updateSettings({ shinyFilter }),
+    }));
 
-  private setPokedexTypeItems(userSettings: UserSettings): void {
-    const pokedexTypes: PokedexType[] = ['regular', 'mega', 'max'];
+    this.regionFilterOptions = REGION_FILTER_OPTIONS.map(regionFilter => ({
+      label: REGION_FILTER_LABELS[regionFilter],
+      isSelected: userSettings.regionFilter === regionFilter,
+      command: () => this.updateSettings({ regionFilter }),
+    }));
 
-    this.pokedexTypeItems = [
-      {
-        label: 'Pokedex',
-        items: pokedexTypes.map(pokedexType => {
-          const isSelected = userSettings.pokedexType === pokedexType;
-          return {
-            label: POKEDEX_TYPE_LABELS[pokedexType],
-            icon: `pi ${isSelected ? 'pi-check' : 'pi-circle'}`,
-            styleClass: isSelected ? 'menu-item-selected' : 'menu-item-disabled',
-            command: () => this.setPokedexType(pokedexType),
-          };
-        }),
-      },
+    this.toggleOptions = [
+      this.buildToggleOption(
+        'Uncaught Only',
+        'showUncaughtOnly',
+        'Hide Pokemon already marked caught',
+        userSettings
+      ),
+      this.buildToggleOption(
+        'Alternate Forms',
+        'showAlternate',
+        'Castform, Vivillon, etc',
+        userSettings
+      ),
+      this.buildToggleOption(
+        'Regional Forms',
+        'showRegional',
+        'Galarian, Alolan, etc',
+        userSettings
+      ),
+      this.buildToggleOption(
+        'Gender Forms',
+        'showGender',
+        'Forms with gender differences',
+        userSettings
+      ),
+      this.buildToggleOption(
+        'Costumes',
+        'showCostume',
+        'Costume Pokemon (e.g. Holiday, Party Hat)',
+        userSettings
+      ),
     ];
   }
 
-  private setShinyFilter(shinyFilter: ShinyFilter): void {
+  private buildToggleOption(
+    label: string,
+    settingKey: keyof UserSettings,
+    tooltip: string,
+    userSettings: UserSettings
+  ): ToggleOption {
+    return {
+      label,
+      tooltip,
+      isOn: !!userSettings[settingKey],
+      command: () => this.toggleSetting(settingKey),
+    };
+  }
+
+  private updateSettings(partialSettings: Partial<UserSettings>): void {
     const userSettings = this.userDataService.getUserSettings();
-    const updatedSettings = { ...userSettings, shinyFilter };
+    const updatedSettings = { ...userSettings, ...partialSettings };
 
     this.userDataService.updateUserSettings(updatedSettings);
-
-    this.setShinyFilterItems(updatedSettings);
-  }
-
-  private setShinyFilterItems(userSettings: UserSettings): void {
-    const shinyFilters: ShinyFilter[] = ['all', 'shiny', 'non-shiny'];
-
-    this.shinyFilterItems = [
-      {
-        label: 'Shiny Filter',
-        items: shinyFilters.map(shinyFilter => {
-          const isSelected = userSettings.shinyFilter === shinyFilter;
-          return {
-            label: SHINY_FILTER_LABELS[shinyFilter],
-            icon: `pi ${isSelected ? 'pi-check' : 'pi-circle'}`,
-            styleClass: isSelected ? 'menu-item-selected' : 'menu-item-disabled',
-            command: () => this.setShinyFilter(shinyFilter),
-          };
-        }),
-      },
-    ];
-  }
-
-  private setRegionFilter(regionFilter: RegionFilter): void {
-    const userSettings = this.userDataService.getUserSettings();
-    const updatedSettings = { ...userSettings, regionFilter };
-
-    this.userDataService.updateUserSettings(updatedSettings);
-
-    this.setRegionFilterItems(updatedSettings);
-  }
-
-  private setRegionFilterItems(userSettings: UserSettings): void {
-    this.regionFilterItems = [
-      {
-        label: 'Region',
-        items: REGION_FILTER_OPTIONS.map(regionFilter => {
-          const isSelected = userSettings.regionFilter === regionFilter;
-          return {
-            label: REGION_FILTER_LABELS[regionFilter],
-            icon: `pi ${isSelected ? 'pi-check' : 'pi-circle'}`,
-            styleClass: isSelected ? 'menu-item-selected' : 'menu-item-disabled',
-            command: () => this.setRegionFilter(regionFilter),
-          };
-        }),
-      },
-    ];
+    this.refresh(updatedSettings);
   }
 
   private toggleSetting(settingKey: keyof UserSettings): void {
     const userSettings = this.userDataService.getUserSettings();
     const currentSetting = !!userSettings[settingKey];
 
-    const updatedSetting = { ...userSettings, [settingKey]: !currentSetting };
-
-    this.userDataService.updateUserSettings(updatedSetting);
-
-    this.setMenuItems(updatedSetting);
-  }
-
-  private toggleMenuItem(
-    label: string,
-    settingKey: keyof UserSettings,
-    tooltipLabel: string,
-    userSettings: UserSettings
-  ): MenuItem {
-    const isOn = !!userSettings?.[settingKey];
-    return {
-      label,
-      icon: `pi ${isOn ? 'pi-check' : 'pi-times'}`,
-      styleClass: isOn ? 'menu-item-selected' : 'menu-item-disabled',
-      command: () => this.toggleSetting(settingKey),
-      tooltipOptions: {
-        tooltipLabel,
-        tooltipPosition: 'left',
-        tooltipEvent: 'hover',
-      } as TooltipOptions,
-    };
-  }
-
-  private setMenuItems(userSettings: UserSettings): void {
-    this.menuItems = [
-      {
-        label: 'Options',
-        items: [
-          this.toggleMenuItem(
-            'Uncaught Only',
-            'showUncaughtOnly',
-            'Hide Pokemon already marked caught',
-            userSettings
-          ),
-          this.toggleMenuItem(
-            'Alternate Forms',
-            'showAlternate',
-            'Castform, Vivillon, etc',
-            userSettings
-          ),
-          this.toggleMenuItem(
-            'Regional Forms',
-            'showRegional',
-            'Galarian, Alolan, etc',
-            userSettings
-          ),
-          this.toggleMenuItem(
-            'Gender Forms',
-            'showGender',
-            'Forms with gender differences',
-            userSettings
-          ),
-          this.toggleMenuItem(
-            'Costumes',
-            'showCostume',
-            'Costume Pokemon (e.g. Holiday, Party Hat)',
-            userSettings
-          ),
-        ],
-      },
-      {
-        label: 'Utilities',
-        items: [
-          {
-            label: 'Search Strings',
-            icon: 'pi pi-search',
-            command: () => (this.showSearchStringsDialog = true),
-          },
-          {
-            label: 'Preset Queries',
-            icon: 'pi pi-list',
-            command: () => (this.showPresetQueriesDialog = true),
-          },
-        ],
-      },
-    ];
-  }
-
-  private setSettingsMenuItems(): void {
-    this.settingsMenuItems = [
-      {
-        items: [
-          {
-            label: 'Settings',
-            icon: 'pi pi-cog',
-            command: () => (this.showSettingsDialog = true),
-          },
-        ],
-      },
-    ];
+    this.updateSettings({ [settingKey]: !currentSetting } as Partial<UserSettings>);
   }
 }

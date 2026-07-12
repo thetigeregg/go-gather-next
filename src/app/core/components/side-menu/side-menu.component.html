@@ -1,10 +1,76 @@
 <div class="sidebar-menu-group">
-  <p-menu [model]="pokedexTypeItems" styleClass="sidebar-menu pokedex-type-menu" />
-  <p-menu [model]="shinyFilterItems" styleClass="sidebar-menu shiny-filter-menu" />
-  <p-menu [model]="regionFilterItems" styleClass="sidebar-menu region-filter-menu" />
-  <p-menu [model]="menuItems" styleClass="sidebar-menu options-menu" />
-  <p-menu [model]="settingsMenuItems" styleClass="sidebar-menu settings-menu" />
+  <p-accordion [multiple]="true">
+    <p-accordionTab [header]="pokedexTypeHeader">
+      @for (option of pokedexTypeOptions; track option.label) {
+        <button
+          type="button"
+          class="sidebar-option"
+          [class.sidebar-option-selected]="option.isSelected"
+          (click)="option.command()">
+          <i class="pi" [class.pi-check]="option.isSelected" [class.pi-circle]="!option.isSelected"></i>
+          {{ option.label }}
+        </button>
+      }
+    </p-accordionTab>
+
+    <p-accordionTab [header]="shinyFilterHeader">
+      @for (option of shinyFilterOptions; track option.label) {
+        <button
+          type="button"
+          class="sidebar-option"
+          [class.sidebar-option-selected]="option.isSelected"
+          (click)="option.command()">
+          <i class="pi" [class.pi-check]="option.isSelected" [class.pi-circle]="!option.isSelected"></i>
+          {{ option.label }}
+        </button>
+      }
+    </p-accordionTab>
+
+    <p-accordionTab [header]="regionFilterHeader">
+      @for (option of regionFilterOptions; track option.label) {
+        <button
+          type="button"
+          class="sidebar-option"
+          [class.sidebar-option-selected]="option.isSelected"
+          (click)="option.command()">
+          <i class="pi" [class.pi-check]="option.isSelected" [class.pi-circle]="!option.isSelected"></i>
+          {{ option.label }}
+        </button>
+      }
+    </p-accordionTab>
+
+    <p-accordionTab [header]="optionsHeader">
+      @for (option of toggleOptions; track option.label) {
+        <button
+          type="button"
+          class="sidebar-option"
+          [class.sidebar-option-selected]="option.isOn"
+          [title]="option.tooltip"
+          (click)="option.command()">
+          <i class="pi" [class.pi-check]="option.isOn" [class.pi-times]="!option.isOn"></i>
+          {{ option.label }}
+        </button>
+      }
+    </p-accordionTab>
+
+    <p-accordionTab header="Utilities">
+      <button type="button" class="sidebar-option" (click)="showSearchStringsDialog = true">
+        <i class="pi pi-search"></i>
+        Search Strings
+      </button>
+      <button type="button" class="sidebar-option" (click)="showPresetQueriesDialog = true">
+        <i class="pi pi-list"></i>
+        Preset Queries
+      </button>
+    </p-accordionTab>
+  </p-accordion>
+
+  <button type="button" class="sidebar-settings-button" (click)="showSettingsDialog = true">
+    <i class="pi pi-cog"></i>
+    Settings
+  </button>
 </div>
+
 <app-search-strings-dialog
   [visible]="showSearchStringsDialog"
   (hide)="showSearchStringsDialog = false"></app-search-strings-dialog>
