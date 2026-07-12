@@ -2,6 +2,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, initSchema } from './db.js';
+import { fetchPokeApiSprites } from './pokeapi.js';
 import { pokedexToEntries, type RawPokemon } from './transform.js';
 
 const POKEDEX_URL = 'https://pokemon-go-api.github.io/pokemon-go-api/api/pokedex.json';
@@ -35,13 +36,62 @@ function patchMissingAssetLinks(pokedex: RawPokemon[]): RawPokemon[] {
   });
 }
 
+const POKEAPI_BACKFILL_CONCURRENCY = 8;
+
+/**
+ * pokemon-go-api hasn't caught up on asset links for some species at all
+ * (unlike the two above, which are known linking bugs — real GO sprite art
+ * exists, pokemon-go-api just doesn't reference it). Rather than treating
+ * "no assets in pokemon-go-api" as "doesn't exist in Pokemon GO," this
+ * backfills a base sprite from PokeAPI for species still missing assets
+ * after the patch above — but only base species, since PokeAPI has no
+ * representation of GO-exclusive costumes/forms (assetForms/regionForms/
+ * megaEvolutions gaps are unaffected by this). Runs once per sync, never as
+ * a live per-request call, matching PokeAPI's own fair-use expectation to
+ * avoid hammering their API — a pokemon-go-api sprite naturally supersedes
+ * this the moment it's added, since this only ever fills in still-null
+ * `assets`.
+ */
+async function backfillMissingAssetsFromPokeApi(pokedex: RawPokemon[]): Promise<RawPokemon[]> {
+  const patched = [...pokedex];
+  const missingIndexes = patched
+    .map((pokemon, index) => (pokemon.assets ? -1 : index))
+    .filter(index => index !== -1);
+
+  let patchedCount = 0;
+  let cursor = 0;
+
+  async function worker(): Promise<void> {
+    while (cursor < missingIndexes.length) {
+      const index = missingIndexes[cursor++];
+      const pokemon = patched[index];
+      const sprites = await fetchPokeApiSprites(pokemon.dexNr);
+      if (sprites) {
+        patched[index] = { ...pokemon, assets: sprites };
+        patchedCount++;
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: POKEAPI_BACKFILL_CONCURRENCY }, worker)
+  );
+
+  console.log(
+    `PokeAPI backfill: ${patchedCount} species patched, ${missingIndexes.length - patchedCount} still missing.`
+  );
+
+  return patched;
+}
+
 async function fetchPokedex(): Promise<RawPokemon[]> {
   const response = await fetch(POKEDEX_URL);
   if (!response.ok) {
     throw new Error(`Failed to fetch pokedex.json: ${response.status} ${response.statusText}`);
   }
   const pokedex = (await response.json()) as RawPokemon[];
-  return patchMissingAssetLinks(pokedex);
+  const linkPatched = patchMissingAssetLinks(pokedex);
+  return backfillMissingAssetsFromPokeApi(linkPatched);
 }
 
 function imageFilename(imgUrl: string): string {
