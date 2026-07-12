@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { CatalogEntry } from '@go-gather/shared';
 import { PokeDataService } from './poke-data.service';
-import { UserDataService, UserSettings } from './user-data.service';
+import { REGION_BY_GENERATION, UserDataService, UserSettings } from './user-data.service';
 
 export interface SpeciesGroup {
   dexNr: number;
@@ -87,6 +87,19 @@ export class FilterService {
 
     if (entry.region && !userSettings.showRegional && speciesHasPlainEntry) {
       return false;
+    }
+
+    // Matches the real in-game "region" search exactly: typing a region name
+    // returns Pokemon whose ORIGIN generation is that region, OR whose
+    // alternate FORM is that region — not just one or the other.
+    if (userSettings.regionFilter !== 'all') {
+      const originRegion = REGION_BY_GENERATION[entry.generation];
+      const matchesOrigin = originRegion === userSettings.regionFilter;
+      const matchesForm = entry.region === userSettings.regionFilter;
+
+      if (!matchesOrigin && !matchesForm) {
+        return false;
+      }
     }
 
     if (entry.form && !userSettings.showAlternate && speciesHasPlainEntry) {

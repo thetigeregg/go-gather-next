@@ -10,9 +10,58 @@ import { StorageService } from './storage.service';
  * (regular/mega/max), rather than shiny being a show/hide layered on top. */
 export type ShinyFilter = 'all' | 'shiny' | 'non-shiny';
 
+/** All 9 named Pokemon GO regions searchable in-game (`kanto`, `johto`, ...,
+ * `paldea`) — matches the real search bar's "region" keyword exactly: per
+ * the game's own docs, typing a region name returns every Pokemon whose
+ * ORIGIN generation is that region, OR whose alternate FORM is that region
+ * ("Regional forms can be found by either typing their original form's or
+ * regional form's region."). This catalog's data source folds Hisui-origin
+ * species (Wyrdeer, Sneasler, ...) into generation 9/Paldea rather than a
+ * distinct generation, so there is no separate "Hisui origin" bucket to
+ * offer — Hisui only ever appears here as an alternate-form region, exactly
+ * like in-game. */
+export type UnifiedRegion =
+  | 'kanto'
+  | 'johto'
+  | 'hoenn'
+  | 'sinnoh'
+  | 'unova'
+  | 'kalos'
+  | 'alola'
+  | 'galar'
+  | 'hisui'
+  | 'paldea';
+
+/** Maps a species' origin generation (1-9) to its region, mirroring the
+ * mainline-game generation/region pairing. Generation 8 is Galar (Sword/
+ * Shield); Hisui has no origin-generation bucket in this data (see
+ * `UnifiedRegion` above), so it's absent from this map by design — it can
+ * only be reached via `CatalogEntry.region`, never `generation`. */
+export const REGION_BY_GENERATION: Record<number, UnifiedRegion> = {
+  1: 'kanto',
+  2: 'johto',
+  3: 'hoenn',
+  4: 'sinnoh',
+  5: 'unova',
+  6: 'kalos',
+  7: 'alola',
+  8: 'galar',
+  9: 'paldea',
+};
+
+/** 'all' shows every region; a specific `UnifiedRegion` shows any entry
+ * whose ORIGIN generation maps to that region OR whose alternate FORM
+ * (`CatalogEntry.region`) is that region — exactly matching how typing a
+ * region name into the real in-game search bar behaves. Independent of the
+ * `showRegional` toggle, which is a simpler show/hide-all-regional-forms
+ * switch — picking a specific region here implies regional forms are being
+ * shown regardless. */
+export type RegionFilter = 'all' | UnifiedRegion;
+
 export interface UserSettings {
   pokedexType: PokedexType;
   shinyFilter: ShinyFilter;
+  regionFilter: RegionFilter;
   showRegional: boolean;
   showAlternate: boolean;
   showGender: boolean;
@@ -42,6 +91,7 @@ export interface UserSettings {
 const DEFAULT_SETTINGS: UserSettings = {
   pokedexType: 'regular',
   shinyFilter: 'all',
+  regionFilter: 'all',
   showRegional: true,
   showAlternate: true,
   showGender: true,

@@ -5,7 +5,12 @@ import { PokedexType } from '@go-gather/shared';
 import { SettingsDialogComponent } from '../settings-dialog/settings-dialog.component';
 import { SearchStringsDialogComponent } from '../search-strings-dialog/search-strings-dialog.component';
 import { PresetQueriesDialogComponent } from '../preset-queries-dialog/preset-queries-dialog.component';
-import { ShinyFilter, UserDataService, UserSettings } from '../../services/user-data.service';
+import {
+  RegionFilter,
+  ShinyFilter,
+  UserDataService,
+  UserSettings,
+} from '../../services/user-data.service';
 
 const POKEDEX_TYPE_LABELS: Record<PokedexType, string> = {
   regular: 'Regular Pokedex',
@@ -18,6 +23,34 @@ const SHINY_FILTER_LABELS: Record<ShinyFilter, string> = {
   shiny: 'Shiny Only',
   'non-shiny': 'Non-Shiny Only',
 };
+
+const REGION_FILTER_LABELS: Record<RegionFilter, string> = {
+  all: 'All Regions',
+  kanto: 'Kanto',
+  johto: 'Johto',
+  hoenn: 'Hoenn',
+  sinnoh: 'Sinnoh',
+  unova: 'Unova',
+  kalos: 'Kalos',
+  alola: 'Alola',
+  galar: 'Galar',
+  hisui: 'Hisui',
+  paldea: 'Paldea',
+};
+
+const REGION_FILTER_OPTIONS: RegionFilter[] = [
+  'all',
+  'kanto',
+  'johto',
+  'hoenn',
+  'sinnoh',
+  'unova',
+  'kalos',
+  'alola',
+  'galar',
+  'hisui',
+  'paldea',
+];
 
 @Component({
   selector: 'app-side-menu',
@@ -34,6 +67,7 @@ const SHINY_FILTER_LABELS: Record<ShinyFilter, string> = {
 export class SideMenuComponent {
   pokedexTypeItems: MenuItem[] = [];
   shinyFilterItems: MenuItem[] = [];
+  regionFilterItems: MenuItem[] = [];
   menuItems: MenuItem[] = [];
   settingsMenuItems: MenuItem[] = [];
   showSearchStringsDialog = false;
@@ -44,6 +78,7 @@ export class SideMenuComponent {
     const userSettings = this.userDataService.getUserSettings();
     this.setPokedexTypeItems(userSettings);
     this.setShinyFilterItems(userSettings);
+    this.setRegionFilterItems(userSettings);
     this.setMenuItems(userSettings);
     this.setSettingsMenuItems();
   }
@@ -98,6 +133,32 @@ export class SideMenuComponent {
             icon: `pi ${isSelected ? 'pi-check' : 'pi-circle'}`,
             styleClass: isSelected ? 'menu-item-selected' : 'menu-item-disabled',
             command: () => this.setShinyFilter(shinyFilter),
+          };
+        }),
+      },
+    ];
+  }
+
+  private setRegionFilter(regionFilter: RegionFilter): void {
+    const userSettings = this.userDataService.getUserSettings();
+    const updatedSettings = { ...userSettings, regionFilter };
+
+    this.userDataService.updateUserSettings(updatedSettings);
+
+    this.setRegionFilterItems(updatedSettings);
+  }
+
+  private setRegionFilterItems(userSettings: UserSettings): void {
+    this.regionFilterItems = [
+      {
+        label: 'Region',
+        items: REGION_FILTER_OPTIONS.map(regionFilter => {
+          const isSelected = userSettings.regionFilter === regionFilter;
+          return {
+            label: REGION_FILTER_LABELS[regionFilter],
+            icon: `pi ${isSelected ? 'pi-check' : 'pi-circle'}`,
+            styleClass: isSelected ? 'menu-item-selected' : 'menu-item-disabled',
+            command: () => this.setRegionFilter(regionFilter),
           };
         }),
       },
