@@ -1,5 +1,8 @@
 <div class="sidebar-menu-group">
-  <p-accordion [multiple]="true">
+  <p-accordion
+    [multiple]="true"
+    [activeIndex]="activeAccordionIndexes"
+    (activeIndexChange)="accordionActiveIndexChange($event)">
     <p-accordionTab [header]="pokedexTypeHeader">
       @for (option of pokedexTypeOptions; track option.label) {
         <button

@@ -54,6 +54,25 @@ const REGION_FILTER_OPTIONS: RegionFilter[] = [
 const POKEDEX_TYPE_OPTIONS: PokedexType[] = ['regular', 'mega', 'max'];
 const SHINY_FILTER_OPTIONS: ShinyFilter[] = ['all', 'shiny', 'non-shiny'];
 
+/** Which sidebar accordion tabs are expanded — purely UI-chrome state (not
+ * a filter), so it's kept in its own localStorage key rather than bloating
+ * `UserSettings`/going through `UserDataService`. */
+const ACCORDION_STATE_KEY = 'sidebarAccordionState';
+
+function loadActiveAccordionIndexes(): number[] {
+  try {
+    const raw = localStorage.getItem(ACCORDION_STATE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((value): value is number => typeof value === 'number') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveActiveAccordionIndexes(indexes: number[]): void {
+  localStorage.setItem(ACCORDION_STATE_KEY, JSON.stringify(indexes));
+}
+
 interface RadioOption {
   label: string;
   isSelected: boolean;
@@ -94,8 +113,16 @@ export class SideMenuComponent {
   showPresetQueriesDialog = false;
   showSettingsDialog = false;
 
+  activeAccordionIndexes: number[] = loadActiveAccordionIndexes();
+
   constructor(private userDataService: UserDataService) {
     this.refresh(this.userDataService.getUserSettings());
+  }
+
+  accordionActiveIndexChange(indexes: number | number[]): void {
+    const normalized = Array.isArray(indexes) ? indexes : [indexes];
+    this.activeAccordionIndexes = normalized;
+    saveActiveAccordionIndexes(normalized);
   }
 
   private refresh(userSettings: UserSettings): void {
