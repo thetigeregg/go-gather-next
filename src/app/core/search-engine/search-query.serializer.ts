@@ -9,16 +9,17 @@ import {
 /**
  * Renders a `QueryNode` tree to the exact Pokemon GO search-bar syntax.
  *
- * The real search bar has no parentheses, but `,`/`;`/`:` (OR) DOES have
- * real, lower precedence than `&` (AND) — the game evaluates comma-joined
- * segments before ampersand-joined ones. `fire,water&shiny` reads as
- * `fire OR (water AND shiny)`, not `(fire OR water) AND shiny`. Since OR
- * always binds loosest, an `or` node's children never need grouping no
- * matter what they contain — but an `or` nested inside an `and` genuinely
- * cannot be expressed without parentheses the game doesn't support (there's
- * no way to write `(a,b)&c` such that it means "(a OR b) AND c" rather than
- * "a OR (b AND c)"), so that combination is rejected rather than silently
- * emitting a wrong query.
+ * The real search bar has no parentheses/grouping syntax, but `&`-joined
+ * terms surrounding a `,`-joined OR group DO correctly apply to every
+ * branch of that group — confirmed empirically against the live search
+ * bar: `!shiny&pikachu,raichu&!costume&!#Trade` returns exactly the
+ * Pikachu/Raichu family members that are non-shiny, non-costume, and
+ * untagged #Trade (verified: 14 results, matching expectations), while the
+ * fully-distributed equivalent (`!shiny&pikachu&!costume&!#Trade,!shiny&
+ * raichu&!costume&!#Trade`) returns ZERO — repeating shared filters inside
+ * each OR branch is not just redundant, it actively breaks the query. So
+ * an `and` node may freely contain an `or` child: write each shared filter
+ * ONCE around the whole OR group, never repeated per branch.
  */
 export function serializeQuery(node: QueryNode): string {
   switch (node.kind) {
@@ -32,11 +33,6 @@ export function serializeQuery(node: QueryNode): string {
       }
       return `!${serializeQuery(node.node)}`;
     case 'and':
-      if (node.nodes.some(child => child.kind === 'or')) {
-        throw new Error(
-          'Cannot serialize an OR node nested inside an AND node: Pokemon GO search syntax has no grouping, so "(a,b)&c" cannot be expressed — it would actually mean "a,(b&c)" to the game\'s own parser. Restructure as a top-level OR of AND-groups instead (distribute the AND across each OR branch).'
-        );
-      }
       return node.nodes.map(serializeQuery).join('&');
     case 'or':
       return node.nodes.map(serializeQuery).join(',');

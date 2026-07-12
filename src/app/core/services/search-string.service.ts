@@ -153,6 +153,20 @@ export class SearchStringService {
     return excludedPatterns.some(pattern => pattern.test(entry.name));
   }
 
+  /**
+   * `,`/`;`/`:` are OR-separators in the search bar's own syntax (confirmed
+   * against the game's docs), not literal characters — so a species whose
+   * real name contains one (e.g. "Type: Null", dex #772) would have that
+   * character misparsed as a separator rather than matched as part of the
+   * name if substituted in verbatim, silently splitting/corrupting that
+   * segment of the generated string. Stripped here (not just replaced with
+   * a space) since name-matching only needs the name's leading substring
+   * and doesn't require exact spacing/punctuation.
+   */
+  private sanitizeSpeciesNameForSearch(speciesName: string): string {
+    return speciesName.toLowerCase().replace(/[,;:]/g, '');
+  }
+
   private getSearchString(
     desiredPalette: Palette,
     desiredGender: GenderFilter = 'genderless',
@@ -205,27 +219,33 @@ export class SearchStringService {
     }
 
     const speciesNames = [
-      ...new Set(missingEntriesForConfig.map(entry => entry.speciesName.toLowerCase())),
+      ...new Set(
+        missingEntriesForConfig.map(entry => this.sanitizeSpeciesNameForSearch(entry.speciesName))
+      ),
     ];
 
-    // Every filter here (shiny, gender, region, costume, dex tag, always-
-    // excluded tags) has to apply to EVERY species name, but `,` (OR) binds
-    // looser than `&` (AND) in the real search bar — `a,b&c` means
-    // `a OR (b AND c)`, not `(a OR b) AND c`. Since there's no grouping
-    // syntax to force the latter, the only way to apply shared filters to
-    // multiple OR'd species names is to distribute those filters into each
-    // OR branch individually: `(name1&filters),(name2&filters),...` — so
-    // the shared filters (each already positive or negated as appropriate)
-    // are collected as a flat node list first, then ANDed onto each species
-    // name separately below, rather than ANDed once outside an `or(...)` of
-    // species (which would only actually apply to the last branch).
+    // Confirmed empirically against the live search bar: a shared filter
+    // written ONCE around the whole comma-joined species list (e.g.
+    // `!shiny&pikachu,raichu,pichu&!costume`) correctly applies to every
+    // name in that list — repeating the same filter inside each comma
+    // branch instead (`!shiny&pikachu&!costume,!shiny&raichu&!costume,...`)
+    // was tested and returns ZERO results, not just a longer-but-equivalent
+    // string. So each shared filter (shiny/gender/region/costume/dex-tag/
+    // always-excluded-tags) is ANDed exactly once around the whole species
+    // group, not distributed per species.
     const dexTags = DEX_TAG_BY_POKEDEX_TYPE[this.pokedexType];
     const dexTag = desiredPalette === 'shiny' ? dexTags.shiny : dexTags.nonShiny;
 
-    const sharedFilterNodes = [
+    const speciesNode =
+      speciesNames.length === 1
+        ? term({ kind: 'family', value: speciesNames[0] })
+        : or(...speciesNames.map(name => term({ kind: 'family', value: name })));
+
+    const rootNode = and(
       desiredPalette === 'shiny'
         ? term({ kind: 'keyword', value: 'shiny' })
         : not(term({ kind: 'keyword', value: 'shiny' })),
+      speciesNode,
       ...(desiredGender !== 'genderless' ? [term({ kind: 'gender', value: desiredGender })] : []),
       ...(desiredAltRegion
         ? [term({ kind: 'region', value: toSearchRegion(desiredAltRegion) })]
@@ -234,14 +254,8 @@ export class SearchStringService {
         ? term({ kind: 'keyword', value: 'costume' })
         : not(term({ kind: 'keyword', value: 'costume' })),
       not(term({ kind: 'tag', value: dexTag })),
-      ...ALWAYS_EXCLUDED_TAGS.map(tag => not(term({ kind: 'tag', value: tag }))),
-    ];
-
-    const speciesBranches = speciesNames.map(name =>
-      and(term({ kind: 'family', value: name }), ...sharedFilterNodes)
+      ...ALWAYS_EXCLUDED_TAGS.map(tag => not(term({ kind: 'tag', value: tag })))
     );
-
-    const rootNode = speciesBranches.length === 1 ? speciesBranches[0] : or(...speciesBranches);
 
     return serializeQuery(rootNode);
   }
