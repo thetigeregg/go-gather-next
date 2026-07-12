@@ -51,11 +51,29 @@ const POKEAPI_BACKFILL_CONCURRENCY = 8;
  * avoid hammering their API — a pokemon-go-api sprite naturally supersedes
  * this the moment it's added, since this only ever fills in still-null
  * `assets`.
+ *
+ * Only applies to species with ZERO assetForms/regionForms — species like
+ * Unown/Burmy/Wormadam have `assets: null` but list only named forms (no
+ * real "plain" catchable version exists in Pokemon GO at all), and
+ * transform.ts's `findBaseFormDuplicate` dedup logic (which normally
+ * detects "this base sprite is just a copy of one specific named form" by
+ * comparing image URLs) can never match a PokeAPI-sourced sprite against
+ * any of pokemon-go-api's own assetForms URLs — so backfilling assets for
+ * these species produced a spurious extra base-form row that isn't
+ * actually catchable in-game. Restricting to species with no assetForms/
+ * regionForms at all (Flittle, Rabsca, Espathra, Cramorant, ...) sidesteps
+ * this entirely, since there's no named-form duplicate to conflict with.
  */
 async function backfillMissingAssetsFromPokeApi(pokedex: RawPokemon[]): Promise<RawPokemon[]> {
   const patched = [...pokedex];
   const missingIndexes = patched
-    .map((pokemon, index) => (pokemon.assets ? -1 : index))
+    .map((pokemon, index) =>
+      pokemon.assets ||
+      pokemon.assetForms.length > 0 ||
+      Object.keys(pokemon.regionForms).length > 0
+        ? -1
+        : index
+    )
     .filter(index => index !== -1);
 
   let patchedCount = 0;
