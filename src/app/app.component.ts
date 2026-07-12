@@ -77,9 +77,13 @@ export class AppComponent implements OnInit {
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
 
+    // Includes time-of-day (not just the date) so multiple exports taken
+    // the same day don't overwrite each other / are easy to tell apart.
+    const timestamp = new Date().toISOString().replace(/:/g, '-').replace(/\.\d+Z$/, '');
+
     const link = document.createElement('a');
     link.href = url;
-    link.download = `go-gather-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `go-gather-backup-${timestamp}.json`;
     link.click();
 
     URL.revokeObjectURL(url);
