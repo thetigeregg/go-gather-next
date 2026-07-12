@@ -1,8 +1,16 @@
 const POKEAPI_BASE = 'https://pokeapi.co/api/v2/pokemon';
 
+interface PokeApiHomeSprites {
+  front_default: string | null;
+  front_shiny: string | null;
+}
+
 interface PokeApiSprites {
   front_default: string | null;
   front_shiny: string | null;
+  other?: {
+    home?: PokeApiHomeSprites;
+  };
 }
 
 interface PokeApiPokemon {
@@ -19,6 +27,13 @@ interface PokeApiPokemon {
  * can't help fill in a missing assetForm/regionForm/megaEvolution sprite,
  * only a fully-missing base species.
  *
+ * Uses `sprites.other.home` (Pokemon HOME renders) rather than the default
+ * flat pixel-art `front_default`/`front_shiny` — HOME's art is rendered
+ * from the same 3D model style Pokemon GO's own sprites are derived from,
+ * so it's a much closer visual match than the classic Gen 5-style sprites.
+ * Falls back to the flat sprite if a species has no HOME render for some
+ * reason (e.g. very old sprite-set gaps).
+ *
  * Returns null if PokeAPI has no entry or no usable sprite for this dex
  * number (e.g. a very recent species neither source has yet).
  */
@@ -31,12 +46,13 @@ export async function fetchPokeApiSprites(
   }
 
   const data = (await response.json()) as PokeApiPokemon;
-  if (!data.sprites.front_default) {
+  const home = data.sprites.other?.home;
+  const image = home?.front_default ?? data.sprites.front_default;
+  const shinyImage = home?.front_shiny ?? data.sprites.front_shiny ?? image;
+
+  if (!image) {
     return null;
   }
 
-  return {
-    image: data.sprites.front_default,
-    shinyImage: data.sprites.front_shiny ?? data.sprites.front_default,
-  };
+  return { image, shinyImage: shinyImage ?? image };
 }
