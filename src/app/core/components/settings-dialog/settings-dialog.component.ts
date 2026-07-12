@@ -20,6 +20,7 @@ export class SettingsDialogComponent {
       this.patterns = [...userSettings.excludedNamePatterns];
       this.dexNumbers = userSettings.excludedDexNumbers.map(String);
       this.shinyDexNumbers = userSettings.excludedShinyDexNumbers.map(String);
+      this.shinyPatterns = [...userSettings.excludedShinyNamePatterns];
       this.userTags = [...userSettings.userTags];
     }
 
@@ -35,6 +36,7 @@ export class SettingsDialogComponent {
   patterns: string[] = [];
   dexNumbers: string[] = [];
   shinyDexNumbers: string[] = [];
+  shinyPatterns: string[] = [];
   userTags: string[] = [];
 
   constructor(private userDataService: UserDataService) {}
@@ -55,6 +57,10 @@ export class SettingsDialogComponent {
     this.shinyDexNumbers = this.shinyDexNumbers.filter(value => /^\d+$/.test(value.trim()));
     const excludedShinyDexNumbers = this.shinyDexNumbers.map(Number);
     this.userDataService.updateUserSettings({ excludedShinyDexNumbers });
+  }
+
+  shinyPatternsChanged(): void {
+    this.userDataService.updateUserSettings({ excludedShinyNamePatterns: this.shinyPatterns });
   }
 
   userTagsChanged(): void {

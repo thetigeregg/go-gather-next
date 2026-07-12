@@ -45,12 +45,18 @@ export class SearchStringService {
 
   init(): void {
     const entryStates = this.userDataService.getAllEntryStates();
-    const { pokedexType, excludedNamePatterns, excludedDexNumbers, excludedShinyDexNumbers } =
-      this.userDataService.getUserSettings();
+    const {
+      pokedexType,
+      excludedNamePatterns,
+      excludedDexNumbers,
+      excludedShinyDexNumbers,
+      excludedShinyNamePatterns,
+    } = this.userDataService.getUserSettings();
 
     this.pokedexType = pokedexType;
 
     const excludedPatterns = this.compileExcludedPatterns(excludedNamePatterns);
+    const excludedShinyPatterns = this.compileExcludedPatterns(excludedShinyNamePatterns);
     const excludedDexNumberSet = new Set(excludedDexNumbers);
     const excludedShinyDexNumberSet = new Set(excludedShinyDexNumbers);
 
@@ -67,6 +73,7 @@ export class SearchStringService {
         !entryStates.get(entry.id) &&
         !excludedDexNumberSet.has(entry.dexNr) &&
         !(entry.isShiny && excludedShinyDexNumberSet.has(entry.dexNr)) &&
+        !(entry.isShiny && this.isExcludedByName(entry, excludedShinyPatterns)) &&
         !this.isExcludedByName(entry, excludedPatterns)
     );
   }

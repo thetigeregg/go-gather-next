@@ -26,6 +26,9 @@ export class FilterService {
 
   groupPokemonByGeneration(userSettings: UserSettings): Generation[] {
     const excludedPatterns = this.compileExcludedPatterns(userSettings.excludedNamePatterns);
+    const excludedShinyPatterns = this.compileExcludedPatterns(
+      userSettings.excludedShinyNamePatterns
+    );
 
     const excludedDexNumbers = new Set(userSettings.excludedDexNumbers);
     const excludedShinyDexNumbers = new Set(userSettings.excludedShinyDexNumbers);
@@ -35,6 +38,7 @@ export class FilterService {
         entry.pokedexType === userSettings.pokedexType &&
         !excludedDexNumbers.has(entry.dexNr) &&
         !(entry.isShiny && excludedShinyDexNumbers.has(entry.dexNr)) &&
+        !(entry.isShiny && this.isExcludedByName(entry, excludedShinyPatterns)) &&
         !this.isExcludedByName(entry, excludedPatterns)
     );
 

@@ -43,6 +43,18 @@
       styleClass="settings-chips"
       [addOnBlur]="true" />
 
+    <p class="settings-hint">
+      Forms whose <strong>shiny</strong> variant is hidden — useful when a specific costume or
+      regional form is released but its shiny hasn't been yet. Patterns are case-insensitive
+      regular expressions matched against the form's name; the non-shiny form stays visible.
+    </p>
+    <p-chips
+      [(ngModel)]="shinyPatterns"
+      (ngModelChange)="shinyPatternsChanged()"
+      placeholder="Add a pattern..."
+      styleClass="settings-chips"
+      [addOnBlur]="true" />
+
     <h4 class="settings-section-header">User Tags</h4>
     <p class="settings-hint">
       Custom tags you've assigned to Pokemon in-game. Kept here as a reference list — add a tag

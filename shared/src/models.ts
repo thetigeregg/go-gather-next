@@ -68,6 +68,7 @@ export interface ExportBundle {
   excludedNamePatterns: string[];
   excludedDexNumbers: number[];
   excludedShinyDexNumbers: number[];
+  excludedShinyNamePatterns: string[];
   userTags: string[];
   presetQueries: PresetQuery[];
 }

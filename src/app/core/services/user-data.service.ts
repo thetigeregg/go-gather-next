@@ -27,6 +27,10 @@ export interface UserSettings {
   /** National dex numbers whose shiny entries are hidden — e.g. a species is
    * released but its shiny form isn't out yet. */
   excludedShinyDexNumbers: number[];
+  /** Case-insensitive regex patterns; only the SHINY entry of any matching
+   * form is hidden (non-shiny stays visible) — e.g. a specific costume's
+   * shiny variant hasn't been released, unlike the rest of that species. */
+  excludedShinyNamePatterns: string[];
   /** Custom tags the user has assigned to Pokemon in-game — kept here as a
    * reference list (not tied to any catalog entry) so search strings can be
    * built for them the same way nicknames are searched in-game. */
@@ -46,6 +50,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   excludedNamePatterns: ['\\(Copy \\d{4}\\)'],
   excludedDexNumbers: [],
   excludedShinyDexNumbers: [],
+  excludedShinyNamePatterns: [],
   userTags: [],
   presetQueries: [],
 };
@@ -129,6 +134,7 @@ export class UserDataService {
       excludedNamePatterns: this.userSettings.excludedNamePatterns,
       excludedDexNumbers: this.userSettings.excludedDexNumbers,
       excludedShinyDexNumbers: this.userSettings.excludedShinyDexNumbers,
+      excludedShinyNamePatterns: this.userSettings.excludedShinyNamePatterns,
       userTags: this.userSettings.userTags,
       presetQueries: this.userSettings.presetQueries,
     };
@@ -142,6 +148,7 @@ export class UserDataService {
       excludedNamePatterns: bundle.excludedNamePatterns,
       excludedDexNumbers: bundle.excludedDexNumbers,
       excludedShinyDexNumbers: bundle.excludedShinyDexNumbers,
+      excludedShinyNamePatterns: bundle.excludedShinyNamePatterns,
       userTags: bundle.userTags,
       presetQueries: bundle.presetQueries,
     });

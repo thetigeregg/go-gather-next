@@ -133,6 +133,8 @@ export class AppComponent implements OnInit {
         excludedNamePatterns: this.userDataService.getUserSettings().excludedNamePatterns,
         excludedDexNumbers: this.userDataService.getUserSettings().excludedDexNumbers,
         excludedShinyDexNumbers: this.userDataService.getUserSettings().excludedShinyDexNumbers,
+        excludedShinyNamePatterns:
+          this.userDataService.getUserSettings().excludedShinyNamePatterns,
         userTags: this.userDataService.getUserSettings().userTags,
         presetQueries: this.userDataService.getUserSettings().presetQueries,
       };
@@ -151,6 +153,7 @@ export class AppComponent implements OnInit {
         excludedNamePatterns: bundle.excludedNamePatterns ?? [],
         excludedDexNumbers: bundle.excludedDexNumbers ?? [],
         excludedShinyDexNumbers: bundle.excludedShinyDexNumbers ?? [],
+        excludedShinyNamePatterns: bundle.excludedShinyNamePatterns ?? [],
         userTags: bundle.userTags ?? [],
         presetQueries: bundle.presetQueries ?? [],
       };
