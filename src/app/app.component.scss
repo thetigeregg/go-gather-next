@@ -1,5 +1,5 @@
 :host {
-  --toolbar-height: 3.5rem;
+  --toolbar-height: 4.5rem;
 
   main {
     ::ng-deep {
@@ -13,6 +13,12 @@
         .p-toolbar {
           border-radius: 0;
           height: 100%;
+          box-sizing: border-box;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding-top: 0;
+          padding-bottom: 0;
 
           > .p-toolbar-group-start {
             font-size: 1.3rem;
@@ -20,6 +26,7 @@
 
           > .p-toolbar-group-end {
             display: flex;
+            align-items: center;
             gap: var(--spacing-1x);
           }
         }
