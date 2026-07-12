@@ -102,18 +102,6 @@ export class SearchStringService {
     return this.getSearchString('shiny', 'female');
   }
 
-  getCostumeSearchString(desiredPalette: Palette = 'default'): string | null {
-    return this.getSearchString(desiredPalette, 'genderless', null, true);
-  }
-
-  getCostumeMaleSearchString(desiredPalette: Palette = 'default'): string | null {
-    return this.getSearchString(desiredPalette, 'male', null, true);
-  }
-
-  getCostumeFemaleSearchString(desiredPalette: Palette = 'default'): string | null {
-    return this.getSearchString(desiredPalette, 'female', null, true);
-  }
-
   getAltRegionSearchStrings(desiredPalette: Palette = 'default'): Map<string, string> {
     const altRegions: RegionEnum[] = [
       RegionEnum.Alola,
@@ -170,8 +158,7 @@ export class SearchStringService {
   private getSearchString(
     desiredPalette: Palette,
     desiredGender: GenderFilter = 'genderless',
-    desiredAltRegion: RegionEnum | null = null,
-    desiredCostume = false
+    desiredAltRegion: RegionEnum | null = null
   ): string | null {
     const missingEntriesForConfig = this.missingEntries.filter(entry => {
       if (desiredPalette === 'default' && entry.isShiny) {
@@ -182,11 +169,10 @@ export class SearchStringService {
         return false;
       }
 
-      if (desiredCostume && !entry.costume) {
-        return false;
-      }
-
-      if (!desiredCostume && entry.costume) {
+      // Costume Pokemon are always excluded — there's no dedicated Costume
+      // search-string category anymore, so they'd otherwise leak into
+      // Default/Shiny/Gender/Alt-Region strings.
+      if (entry.costume) {
         return false;
       }
 
@@ -250,9 +236,7 @@ export class SearchStringService {
       ...(desiredAltRegion
         ? [term({ kind: 'region', value: toSearchRegion(desiredAltRegion) })]
         : []),
-      desiredCostume
-        ? term({ kind: 'keyword', value: 'costume' })
-        : not(term({ kind: 'keyword', value: 'costume' })),
+      not(term({ kind: 'keyword', value: 'costume' })),
       not(term({ kind: 'tag', value: dexTag })),
       ...ALWAYS_EXCLUDED_TAGS.map(tag => not(term({ kind: 'tag', value: tag })))
     );
