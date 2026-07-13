@@ -58,6 +58,36 @@ export async function fetchPokeApiSprites(
 }
 
 /**
+ * Gigantamax forms follow the same PokeAPI "variety" slug pattern as Mega
+ * Evolutions (`{species}-gmax`) — used only for species confirmed released
+ * in Pokemon GO but still missing a GIGANTAMAX assetForms entry upstream
+ * (see RELEASED_GIGANTAMAX_DEX_NUMBERS in sync.ts). Not every species with
+ * a PokeAPI gmax variety belongs there: most Sword/Shield Gigantamax forms
+ * were never added to Pokemon GO at all.
+ */
+export async function fetchPokeApiGigantamaxSprites(
+  speciesName: string
+): Promise<{ image: string; shinyImage: string } | null> {
+  const slug = `${speciesName.toLowerCase()}-gmax`;
+
+  const response = await fetch(`${POKEAPI_BASE}/${slug}`);
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = (await response.json()) as PokeApiPokemon;
+  const home = data.sprites.other?.home;
+  const image = home?.front_default ?? data.sprites.front_default;
+  const shinyImage = home?.front_shiny ?? data.sprites.front_shiny ?? image;
+
+  if (!image) {
+    return null;
+  }
+
+  return { image, shinyImage: shinyImage ?? image };
+}
+
+/**
  * Mega Evolutions (and Primal forms, though those are already handled via a
  * different path — see transform.ts's matchingAssetForm) aren't addressable
  * by dex number on PokeAPI: they're separate "varieties" of the base

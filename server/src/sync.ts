@@ -2,7 +2,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, initSchema } from './db.js';
-import { fetchPokeApiMegaSprites, fetchPokeApiSprites } from './pokeapi.js';
+import { fetchPokeApiGigantamaxSprites, fetchPokeApiMegaSprites, fetchPokeApiSprites } from './pokeapi.js';
 import { pokedexToEntries, type RawPokemon } from './transform.js';
 
 const POKEDEX_URL = 'https://pokemon-go-api.github.io/pokemon-go-api/api/pokedex.json';
@@ -34,6 +34,69 @@ function patchMissingAssetLinks(pokedex: RawPokemon[]): RawPokemon[] {
     }
     return { ...pokemon, assets: assetUrlsForDexNumber(pokemon.dexNr) };
   });
+}
+
+/**
+ * Species whose Gigantamax form has genuinely been released in Pokemon GO
+ * but pokemon-go-api doesn't list it as an assetForms entry yet — a real
+ * upstream data gap, same category as MISSING_ASSET_LINK_DEX_NUMBERS above,
+ * confirmed case-by-case (NOT every species with a PokeAPI `-gmax` variety
+ * belongs here: most Gigantamax forms from Sword/Shield were never added to
+ * Pokemon GO at all, so blanket-backfilling every PokeAPI gmax variety would
+ * fabricate catalog entries for forms that were never actually catchable).
+ * Add to this set only for species you've confirmed were released in-game.
+ */
+const RELEASED_GIGANTAMAX_DEX_NUMBERS = new Set([52]); // Meowth
+
+const GIGANTAMAX_FORM = 'GIGANTAMAX';
+
+/**
+ * Builds a synthetic assetForms entry from PokeAPI's `{species}-gmax`
+ * variety sprite, shaped exactly like pokemon-go-api's own GIGANTAMAX
+ * assetForms entries (see e.g. Venusaur's real one) so it flows through the
+ * rest of the pipeline — including transform.ts's `pokedexType: 'max'`
+ * derivation — with no special-casing needed downstream.
+ */
+async function backfillReleasedGigantamaxForms(pokedex: RawPokemon[]): Promise<RawPokemon[]> {
+  const patched = [...pokedex];
+  let patchedCount = 0;
+
+  for (let index = 0; index < patched.length; index++) {
+    const pokemon = patched[index];
+    if (!RELEASED_GIGANTAMAX_DEX_NUMBERS.has(pokemon.dexNr)) {
+      continue;
+    }
+    const alreadyHasGmax = pokemon.assetForms.some(af => af.form === GIGANTAMAX_FORM);
+    if (alreadyHasGmax) {
+      continue;
+    }
+
+    const sprites = await fetchPokeApiGigantamaxSprites(pokemon.names.English);
+    if (!sprites) {
+      continue;
+    }
+
+    patched[index] = {
+      ...pokemon,
+      assetForms: [
+        ...pokemon.assetForms,
+        {
+          form: GIGANTAMAX_FORM,
+          costume: null,
+          isFemale: false,
+          image: sprites.image,
+          shinyImage: sprites.shinyImage,
+        },
+      ],
+    };
+    patchedCount++;
+  }
+
+  console.log(
+    `PokeAPI Gigantamax backfill: ${patchedCount} of ${RELEASED_GIGANTAMAX_DEX_NUMBERS.size} species patched.`
+  );
+
+  return patched;
 }
 
 const POKEAPI_BACKFILL_CONCURRENCY = 8;
@@ -194,7 +257,8 @@ async function fetchPokedex(): Promise<RawPokemon[]> {
   const pokedex = (await response.json()) as RawPokemon[];
   const linkPatched = patchMissingAssetLinks(pokedex);
   const assetsBackfilled = await backfillMissingAssetsFromPokeApi(linkPatched);
-  return backfillCollidingMegaSpritesFromPokeApi(assetsBackfilled);
+  const megasBackfilled = await backfillCollidingMegaSpritesFromPokeApi(assetsBackfilled);
+  return backfillReleasedGigantamaxForms(megasBackfilled);
 }
 
 /**
