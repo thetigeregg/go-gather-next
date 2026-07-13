@@ -874,31 +874,45 @@ const SIZE_TIERS = ['xxl', 'xxs'] as const;
  * Niantic assigns per-individual-catch, with no distinct sprite and no
  * per-species signal in pokemon-go-api/PokeAPI at all (unlike Mega/GMax/
  * DMax, which are all genuine alternate forms). So instead of adding a new
- * form/sprite, this just clones every base-form regular entry into an xxl
- * and an xxs pokedexType twin — reusing the exact same sprite — purely so
- * the app can track "which species am I still missing an XXL/XXS catch of"
- * as its own independent checklist. Runs as a pure post-processing pass
- * over the fully-flattened entries, since it only needs the final
- * CatalogEntry shape, not any of the raw pokemon-go-api structure.
+ * form/sprite, this just clones regular entries into an xxl and an xxs
+ * pokedexType twin — reusing the exact same sprite — purely so the app can
+ * track "which species am I still missing an XXL/XXS catch of" as its own
+ * independent checklist. Runs as a pure post-processing pass over the fully
+ * -flattened entries, since it only needs the final CatalogEntry shape, not
+ * any of the raw pokemon-go-api structure.
  *
- * Scoped to `isBaseForm` regular entries only (matches the existing
+ * Scoped to `isBaseForm` regular entries by default (matches the existing
  * definition of "base form" already used elsewhere in this file) — this
  * includes species AND their regional variants (Alolan/Galarian/Hisuian/
  * Paldean forms are independently catchable and can roll XXL/XXS too), but
  * excludes costumes, gendered-only pairs, and named alt-forms, since those
  * would balloon the size-tier pokedexes without adding anything a player
  * actually tracks by XXL/XXS in practice.
+ *
+ * Exception: a species with ZERO `isBaseForm` regular rows at all — Unown,
+ * Burmy, Wormadam — has no "plain" appearance to fall back to (every one of
+ * Unown's 28 letters, or Burmy/Wormadam's 3 cloak forms, is itself a named
+ * form). Each of those named forms is independently catchable and can roll
+ * XXL/XXS in-game, so for exactly these base-form-less species, every
+ * regular entry for that species gets cloned instead of none at all.
  */
 function addSizeTierEntries(entries: CatalogEntry[]): CatalogEntry[] {
-  const sizeTierEntries = entries
-    .filter(entry => entry.pokedexType === 'regular' && entry.isBaseForm)
-    .flatMap(entry =>
-      SIZE_TIERS.map(sizeTier => ({
-        ...entry,
-        id: `${entry.id}-${sizeTier}`,
-        pokedexType: sizeTier as PokedexType,
-      }))
-    );
+  const regularEntries = entries.filter(entry => entry.pokedexType === 'regular');
+  const speciesWithBaseForm = new Set(
+    regularEntries.filter(entry => entry.isBaseForm).map(entry => entry.speciesId)
+  );
+
+  const sizeTierSourceEntries = regularEntries.filter(
+    entry => entry.isBaseForm || !speciesWithBaseForm.has(entry.speciesId)
+  );
+
+  const sizeTierEntries = sizeTierSourceEntries.flatMap(entry =>
+    SIZE_TIERS.map(sizeTier => ({
+      ...entry,
+      id: `${entry.id}-${sizeTier}`,
+      pokedexType: sizeTier as PokedexType,
+    }))
+  );
 
   return [...entries, ...sizeTierEntries];
 }
