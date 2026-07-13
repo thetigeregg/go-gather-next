@@ -67,6 +67,23 @@ export interface ProgressEntry {
 }
 
 /**
+ * One entry in sync-overrides.json's `implicitlyExcludedSearchTerms` list —
+ * a built-in Pokemon GO search keyword/size/tag that generated search
+ * strings exclude by default (e.g. `shadow`, `xxl`, `Trade`), so the app
+ * doesn't suggest catching Pokemon the user isn't actually looking for.
+ * Server-owned config (see `server/src/sync-overrides.json`), served to the
+ * frontend via `GET /api/search-config` rather than baked into the synced
+ * catalog/DB, since it's a runtime search-string concern rather than a
+ * sync-time catalog one — editing the file and refreshing the app picks up
+ * a change immediately, no `npm run sync` needed.
+ */
+export interface ImplicitlyExcludedSearchTerm {
+  kind: 'keyword' | 'size' | 'tag';
+  value: string;
+  enabled: boolean;
+}
+
+/**
  * A full user-data backup: caught progress plus the excluded-patterns
  * filters (name regex + dex numbers). `version` is bumped whenever the
  * shape changes, so a future import can detect and migrate an older file

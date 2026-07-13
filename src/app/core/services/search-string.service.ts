@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
-import { CatalogEntry, PokedexType, Region as RegionEnum } from '@go-gather/shared';
+import { CatalogEntry, ImplicitlyExcludedSearchTerm, PokedexType, Region as RegionEnum } from '@go-gather/shared';
 import { serializeQuery } from '../search-engine/search-query.builder';
 import {
   Region as SearchRegion,
+  SearchTerm,
   Size,
   SimpleKeyword,
   and,
@@ -11,6 +12,7 @@ import {
   term,
 } from '../search-engine/search-query.model';
 import { PokeDataService } from './poke-data.service';
+import { SearchConfigService } from './search-config.service';
 import { UserDataService } from './user-data.service';
 
 type Palette = 'default' | 'shiny';
@@ -57,11 +59,6 @@ const SIZE_BY_POKEDEX_TYPE: Partial<Record<PokedexType, Size>> = {
   xxs: 'xxs',
 };
 
-/** Excluded from every generated search string regardless of palette/pokedex
- * type — Pokemon earmarked for trading shouldn't be suggested as targets to
- * go catch more of. */
-const ALWAYS_EXCLUDED_TAGS = ['Trade', '2x Transfer'];
-
 /** `@go-gather/shared`'s `Region` enum values (lowercase region names) line
  * up 1:1 with the search engine's `Region` term values, so this is a type
  * assertion rather than a lookup table — kept as a named cast so a future
@@ -69,6 +66,24 @@ const ALWAYS_EXCLUDED_TAGS = ['Trade', '2x Transfer'];
  * emitting a wrong keyword. */
 function toSearchRegion(region: RegionEnum): SearchRegion {
   return region.toString() as SearchRegion;
+}
+
+/**
+ * `ImplicitlyExcludedSearchTerm.value` is a plain `string` (it comes from
+ * hand-edited JSON — sync-overrides.json), but `keyword`/`size` term kinds
+ * are typed as string-literal unions (`SimpleKeyword`/`Size`) here — a named
+ * cast per kind, same pattern as `toSearchRegion` above, rather than a
+ * runtime validation layer, since this is trusted server-owned config.
+ */
+function toExclusionTerm(entry: ImplicitlyExcludedSearchTerm): SearchTerm {
+  switch (entry.kind) {
+    case 'tag':
+      return { kind: 'tag', value: entry.value };
+    case 'keyword':
+      return { kind: 'keyword', value: entry.value as SimpleKeyword };
+    case 'size':
+      return { kind: 'size', value: entry.value as Size };
+  }
 }
 
 @Injectable({
@@ -80,7 +95,8 @@ export class SearchStringService {
 
   constructor(
     private userDataService: UserDataService,
-    private pokeDataService: PokeDataService
+    private pokeDataService: PokeDataService,
+    private searchConfigService: SearchConfigService
   ) {}
 
   init(): void {
@@ -277,6 +293,16 @@ export class SearchStringService {
     const pokedexTypeKeyword = KEYWORD_BY_POKEDEX_TYPE[this.pokedexType];
     const pokedexTypeSize = SIZE_BY_POKEDEX_TYPE[this.pokedexType];
 
+    // Excluding a `size` entry that matches the CURRENT pokedex type would
+    // exclude every result (e.g. excluding `xxl` while generating a search
+    // string for the XXL pokedex itself) — skipped structurally here rather
+    // than being a configurable field on the entry, since it's the only
+    // pokedex type a given size term is ever self-defeating for.
+    const implicitExclusionTerms = this.searchConfigService.implicitlyExcludedSearchTerms
+      .filter(entry => entry.enabled)
+      .filter(entry => !(entry.kind === 'size' && entry.value === pokedexTypeSize))
+      .map(entry => not(term(toExclusionTerm(entry))));
+
     const speciesNode =
       speciesNames.length === 1
         ? term({ kind: 'family', value: speciesNames[0] })
@@ -295,7 +321,7 @@ export class SearchStringService {
         : []),
       not(term({ kind: 'keyword', value: 'costume' })),
       ...excludedDexTags.map(tag => not(term({ kind: 'tag', value: tag }))),
-      ...ALWAYS_EXCLUDED_TAGS.map(tag => not(term({ kind: 'tag', value: tag })))
+      ...implicitExclusionTerms
     );
 
     return serializeQuery(rootNode);

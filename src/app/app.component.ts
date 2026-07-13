@@ -6,6 +6,7 @@ import { ExportBundle } from '@go-gather/shared';
 import { PokeGroupComponent } from './core/components/poke-group/poke-group.component';
 import { SideMenuComponent } from './core/components/side-menu/side-menu.component';
 import { PokeDataService } from './core/services/poke-data.service';
+import { SearchConfigService } from './core/services/search-config.service';
 import { FilterService, Generation } from './core/services/filter.service';
 import { UserDataService, UserSettings } from './core/services/user-data.service';
 
@@ -28,20 +29,23 @@ export class AppComponent implements OnInit {
   constructor(
     private pokeDataService: PokeDataService,
     private userDataService: UserDataService,
-    private filterService: FilterService
+    private filterService: FilterService,
+    private searchConfigService: SearchConfigService
   ) {}
 
   ngOnInit(): void {
     this.userSettings = this.userDataService.getUserSettings();
 
-    forkJoin([this.pokeDataService.loadCatalog(), this.userDataService.loadProgress()]).subscribe(
-      () => {
-        this.generationToPokemonMap = this.filterService.groupPokemonByGeneration(
-          this.userDataService.getUserSettings()
-        );
-        this.updateHeaderText();
-      }
-    );
+    forkJoin([
+      this.pokeDataService.loadCatalog(),
+      this.userDataService.loadProgress(),
+      this.searchConfigService.loadConfig(),
+    ]).subscribe(() => {
+      this.generationToPokemonMap = this.filterService.groupPokemonByGeneration(
+        this.userDataService.getUserSettings()
+      );
+      this.updateHeaderText();
+    });
 
     this.userDataService
       .listenForUserSettingsChanges()

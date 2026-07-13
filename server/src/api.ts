@@ -1,12 +1,19 @@
 import cors from '@fastify/cors';
 import staticPlugin from '@fastify/static';
 import Fastify from 'fastify';
+import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CatalogEntry } from '@go-gather/shared';
+import type { CatalogEntry, ImplicitlyExcludedSearchTerm } from '@go-gather/shared';
 import { db } from './db.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// Duplicated from sync.ts rather than imported: sync.ts is a standalone
+// script whose main() runs immediately as a side effect of import (no
+// export guard), so importing anything from it here would trigger a full
+// sync pipeline run every time the API server starts.
+const SYNC_OVERRIDES_PATH = join(__dirname, 'sync-overrides.json');
 
 interface CatalogRow {
   id: string;
@@ -88,6 +95,18 @@ export function buildApp() {
   app.get('/api/progress', async () => {
     const rows = db.prepare('SELECT * FROM user_progress').all() as ProgressRow[];
     return rows.map(progressRowToEntry);
+  });
+
+  // Reads sync-overrides.json fresh on every request (small file, matches
+  // sync.ts's own "re-read fresh every time" behavior) rather than caching
+  // — so editing the file and refreshing the app picks up a change
+  // immediately, no npm run sync or server restart needed.
+  app.get('/api/search-config', async () => {
+    const raw = await readFile(SYNC_OVERRIDES_PATH, 'utf-8');
+    const overrides = JSON.parse(raw) as {
+      implicitlyExcludedSearchTerms: ImplicitlyExcludedSearchTerm[];
+    };
+    return { implicitlyExcludedSearchTerms: overrides.implicitlyExcludedSearchTerms };
   });
 
   app.put<{ Params: { catalogEntryId: string }; Body: { caught: boolean } }>(
