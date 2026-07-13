@@ -56,3 +56,44 @@ export async function fetchPokeApiSprites(
 
   return { image, shinyImage: shinyImage ?? image };
 }
+
+/**
+ * Mega Evolutions (and Primal forms, though those are already handled via a
+ * different path — see transform.ts's matchingAssetForm) aren't addressable
+ * by dex number on PokeAPI: they're separate "varieties" of the base
+ * species with their own non-dex-number numeric ids (e.g. Mega Dragonite is
+ * id 10281, not 149), but PokeAPI does expose a stable, human-readable slug
+ * for each — `{species}-mega`, `{species}-mega-x`, `{species}-mega-y` — that
+ * can be built directly from the species' English name without needing to
+ * resolve the id first. All species with a mega in pokemon-go-api happen to
+ * have simple ASCII names (no Farfetch'd/Mr. Mime-style hyphenation or
+ * apostrophe edge cases to normalize), so a plain lowercase is sufficient.
+ *
+ * Returns null if PokeAPI has no such variety (most GO "Mega Evolutions"
+ * that were never real mainline-game Mega Evolutions — Mega Raichu, Mega
+ * Dragonite, Mega Skarmory, etc. — don't exist in PokeAPI either, though
+ * several do, filed under PokeAPI's fan-game-derived sprite set).
+ */
+export async function fetchPokeApiMegaSprites(
+  speciesName: string,
+  megaSuffix: 'MEGA' | 'MEGA_X' | 'MEGA_Y'
+): Promise<{ image: string; shinyImage: string } | null> {
+  const slugSuffix = megaSuffix === 'MEGA' ? 'mega' : megaSuffix === 'MEGA_X' ? 'mega-x' : 'mega-y';
+  const slug = `${speciesName.toLowerCase()}-${slugSuffix}`;
+
+  const response = await fetch(`${POKEAPI_BASE}/${slug}`);
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = (await response.json()) as PokeApiPokemon;
+  const home = data.sprites.other?.home;
+  const image = home?.front_default ?? data.sprites.front_default;
+  const shinyImage = home?.front_shiny ?? data.sprites.front_shiny ?? image;
+
+  if (!image) {
+    return null;
+  }
+
+  return { image, shinyImage: shinyImage ?? image };
+}

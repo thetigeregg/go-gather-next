@@ -2,7 +2,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, initSchema } from './db.js';
-import { fetchPokeApiSprites } from './pokeapi.js';
+import { fetchPokeApiMegaSprites, fetchPokeApiSprites } from './pokeapi.js';
 import { pokedexToEntries, type RawPokemon } from './transform.js';
 
 const POKEDEX_URL = 'https://pokemon-go-api.github.io/pokemon-go-api/api/pokedex.json';
@@ -102,6 +102,90 @@ async function backfillMissingAssetsFromPokeApi(pokedex: RawPokemon[]): Promise<
   return patched;
 }
 
+const MEGA_SUFFIXES = ['MEGA', 'MEGA_X', 'MEGA_Y'] as const;
+type MegaSuffix = (typeof MEGA_SUFFIXES)[number];
+
+function isMegaSuffix(value: string): value is MegaSuffix {
+  return (MEGA_SUFFIXES as readonly string[]).includes(value);
+}
+
+/**
+ * pokemon-go-api has no real art for most GO "Mega Evolutions" that were
+ * never real mainline-game Mega Evolutions (Mega Raichu, Mega Dragonite,
+ * Mega Mewtwo, ...) — `mega.assets` just falls back to the base species'
+ * own sprite in those cases (confirmed: identical image URL to
+ * `pokemon.assets`), which silently renders the mega card as a duplicate of
+ * the base card instead of visually distinct art. Primal Kyogre/Groudon are
+ * already excluded here: transform.ts's `matchingAssetForm` lookup already
+ * finds their real art filed under `assetForms`, so `mega.assets` for those
+ * two is never actually used downstream regardless of what this backfill
+ * does.
+ *
+ * Falls back to PokeAPI's own mega "varieties" (see
+ * fetchPokeApiMegaSprites) when a collision is found — PokeAPI does carry
+ * real, visually distinct art for several of these (fan-game-derived
+ * sprite set), which beats showing a duplicate of the base sprite. Runs
+ * once per sync, same fair-use/caching rationale as
+ * backfillMissingAssetsFromPokeApi above.
+ */
+async function backfillCollidingMegaSpritesFromPokeApi(
+  pokedex: RawPokemon[]
+): Promise<RawPokemon[]> {
+  const patched = pokedex.map(pokemon => ({
+    ...pokemon,
+    megaEvolutions: { ...pokemon.megaEvolutions },
+  }));
+
+  interface Job {
+    pokemonIndex: number;
+    megaKey: string;
+    speciesName: string;
+    suffix: MegaSuffix;
+  }
+
+  const jobs: Job[] = [];
+  patched.forEach((pokemon, pokemonIndex) => {
+    if (!pokemon.assets) {
+      return;
+    }
+    for (const [megaKey, mega] of Object.entries(pokemon.megaEvolutions ?? {})) {
+      const suffix = megaKey.startsWith(`${pokemon.id}_`) ? megaKey.slice(pokemon.id.length + 1) : null;
+      const isCollision =
+        mega.assets.image === pokemon.assets.image ||
+        mega.assets.shinyImage === pokemon.assets.shinyImage;
+      if (suffix && isMegaSuffix(suffix) && isCollision) {
+        jobs.push({ pokemonIndex, megaKey, speciesName: pokemon.names.English, suffix });
+      }
+    }
+  });
+
+  let patchedCount = 0;
+  let cursor = 0;
+
+  async function worker(): Promise<void> {
+    while (cursor < jobs.length) {
+      const job = jobs[cursor++];
+      const sprites = await fetchPokeApiMegaSprites(job.speciesName, job.suffix);
+      if (sprites) {
+        const pokemon = patched[job.pokemonIndex];
+        pokemon.megaEvolutions[job.megaKey] = {
+          ...pokemon.megaEvolutions[job.megaKey],
+          assets: sprites,
+        };
+        patchedCount++;
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: POKEAPI_BACKFILL_CONCURRENCY }, worker));
+
+  console.log(
+    `PokeAPI mega backfill: ${patchedCount} mega sprites patched, ${jobs.length - patchedCount} still duplicating base sprite.`
+  );
+
+  return patched;
+}
+
 async function fetchPokedex(): Promise<RawPokemon[]> {
   const response = await fetch(POKEDEX_URL);
   if (!response.ok) {
@@ -109,7 +193,8 @@ async function fetchPokedex(): Promise<RawPokemon[]> {
   }
   const pokedex = (await response.json()) as RawPokemon[];
   const linkPatched = patchMissingAssetLinks(pokedex);
-  return backfillMissingAssetsFromPokeApi(linkPatched);
+  const assetsBackfilled = await backfillMissingAssetsFromPokeApi(linkPatched);
+  return backfillCollidingMegaSpritesFromPokeApi(assetsBackfilled);
 }
 
 /**
