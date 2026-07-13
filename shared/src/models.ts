@@ -20,8 +20,16 @@ export type PokemonClass =
  * an assetForms entry with `form: "DYNAMAX"`, added by sync.ts for
  * hand-curated species (see sync-overrides.json) since neither
  * pokemon-go-api nor PokeAPI has any per-species Dynamax signal at all.
+ *
+ * `xxl`/`xxs` are different in kind from all of the above: they're not a
+ * form or battle mechanic at all, just a random size roll Niantic assigns
+ * per-individual-catch, so there's no distinct sprite or upstream signal to
+ * key off. transform.ts synthesizes one xxl and one xxs clone of every
+ * `isBaseForm` regular entry (reusing its sprite as-is), purely so this app
+ * can track "which species am I still missing an XXL/XXS catch of" as its
+ * own independent checklist and generate matching search strings.
  */
-export type PokedexType = 'regular' | 'mega' | 'max' | 'dmax';
+export type PokedexType = 'regular' | 'mega' | 'max' | 'dmax' | 'xxl' | 'xxs';
 
 /**
  * One catchable variant: a species + form + costume + gender + shiny

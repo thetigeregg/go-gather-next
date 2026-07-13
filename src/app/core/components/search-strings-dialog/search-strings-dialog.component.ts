@@ -17,6 +17,8 @@ const DEFAULT_LABELS: Record<PokedexType, string> = {
   mega: 'Mega',
   max: 'GMax',
   dmax: 'DMax',
+  xxl: 'XXL',
+  xxs: 'XXS',
 };
 
 const SHINY_LABELS: Record<PokedexType, string> = {
@@ -24,6 +26,8 @@ const SHINY_LABELS: Record<PokedexType, string> = {
   mega: 'Mega Shiny',
   max: 'GMax Shiny',
   dmax: 'DMax Shiny',
+  xxl: 'XXL Shiny',
+  xxs: 'XXS Shiny',
 };
 
 @Component({

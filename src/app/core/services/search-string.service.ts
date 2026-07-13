@@ -3,6 +3,7 @@ import { CatalogEntry, PokedexType, Region as RegionEnum } from '@go-gather/shar
 import { serializeQuery } from '../search-engine/search-query.builder';
 import {
   Region as SearchRegion,
+  Size,
   SimpleKeyword,
   and,
   not,
@@ -23,6 +24,8 @@ const DEX_TAG_BY_POKEDEX_TYPE: Record<PokedexType, { nonShiny: string; shiny: st
   mega: { nonShiny: 'Mega Dex', shiny: 'Shiny Mega Dex' },
   max: { nonShiny: 'GMax Dex', shiny: 'Shiny GMax Dex' },
   dmax: { nonShiny: 'DMax Dex', shiny: 'Shiny DMax Dex' },
+  xxl: { nonShiny: 'XXL Dex', shiny: 'Shiny XXL Dex' },
+  xxs: { nonShiny: 'XXS Dex', shiny: 'Shiny XXS Dex' },
 };
 
 /** Mega/GMax/DMax entries share the same speciesName/dexNr as their
@@ -36,6 +39,16 @@ const KEYWORD_BY_POKEDEX_TYPE: Partial<Record<PokedexType, SimpleKeyword>> = {
   mega: 'megaevolve',
   max: 'gigantamax',
   dmax: 'dynamax',
+};
+
+/** XXL/XXS entries are literal clones of a regular entry (same speciesName/
+ * dexNr/sprite — see transform.ts's addSizeTierEntries), so a search string
+ * for them needs the in-game `xxl`/`xxs` SIZE term, not a SimpleKeyword like
+ * the mechanic-based pokedex types above — otherwise it'd just re-search the
+ * regular, non-size-filtered species. */
+const SIZE_BY_POKEDEX_TYPE: Partial<Record<PokedexType, Size>> = {
+  xxl: 'xxl',
+  xxs: 'xxs',
 };
 
 /** Excluded from every generated search string regardless of palette/pokedex
@@ -243,6 +256,7 @@ export class SearchStringService {
     const dexTags = DEX_TAG_BY_POKEDEX_TYPE[this.pokedexType];
     const dexTag = desiredPalette === 'shiny' ? dexTags.shiny : dexTags.nonShiny;
     const pokedexTypeKeyword = KEYWORD_BY_POKEDEX_TYPE[this.pokedexType];
+    const pokedexTypeSize = SIZE_BY_POKEDEX_TYPE[this.pokedexType];
 
     const speciesNode =
       speciesNames.length === 1
@@ -255,6 +269,7 @@ export class SearchStringService {
         : not(term({ kind: 'keyword', value: 'shiny' })),
       speciesNode,
       ...(pokedexTypeKeyword ? [term({ kind: 'keyword', value: pokedexTypeKeyword })] : []),
+      ...(pokedexTypeSize ? [term({ kind: 'size', value: pokedexTypeSize })] : []),
       ...(desiredGender !== 'genderless' ? [term({ kind: 'gender', value: desiredGender })] : []),
       ...(desiredAltRegion
         ? [term({ kind: 'region', value: toSearchRegion(desiredAltRegion) })]

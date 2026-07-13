@@ -16,6 +16,8 @@ const POKEDEX_TYPE_LABELS: Record<PokedexType, string> = {
   mega: 'Mega Pokedex',
   max: 'GMax Pokedex',
   dmax: 'DMax Pokedex',
+  xxl: 'XXL Pokedex',
+  xxs: 'XXS Pokedex',
 };
 
 const SHINY_FILTER_LABELS: Record<ShinyFilter, string> = {
@@ -52,7 +54,7 @@ const REGION_FILTER_OPTIONS: RegionFilter[] = [
   'paldea',
 ];
 
-const POKEDEX_TYPE_OPTIONS: PokedexType[] = ['regular', 'mega', 'max', 'dmax'];
+const POKEDEX_TYPE_OPTIONS: PokedexType[] = ['regular', 'mega', 'max', 'dmax', 'xxl', 'xxs'];
 const SHINY_FILTER_OPTIONS: ShinyFilter[] = ['all', 'shiny', 'non-shiny'];
 
 /** Which sidebar accordion tabs are expanded — purely UI-chrome state (not
