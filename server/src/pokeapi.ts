@@ -64,11 +64,20 @@ export async function fetchPokeApiSprites(
  * (see RELEASED_GIGANTAMAX_DEX_NUMBERS in sync.ts). Not every species with
  * a PokeAPI gmax variety belongs there: most Sword/Shield Gigantamax forms
  * were never added to Pokemon GO at all.
+ *
+ * `formSlug`, when provided, looks up a specific form's own gmax variety
+ * instead — `{species}-{formSlug}-gmax` (e.g. `toxtricity-amped-gmax`) —
+ * for the small set of species whose Gigantamax appearance genuinely
+ * differs per pre-existing form (see formSplitGigantamaxDexNumbers in
+ * sync-overrides.json).
  */
 export async function fetchPokeApiGigantamaxSprites(
-  speciesName: string
+  speciesName: string,
+  formSlug?: string
 ): Promise<{ image: string; shinyImage: string } | null> {
-  const slug = `${speciesName.toLowerCase()}-gmax`;
+  const slug = formSlug
+    ? `${speciesName.toLowerCase()}-${formSlug}-gmax`
+    : `${speciesName.toLowerCase()}-gmax`;
 
   const response = await fetch(`${POKEAPI_BASE}/${slug}`);
   if (!response.ok) {

@@ -13,5 +13,12 @@
 
   "releasedDynamaxDexNumbers": [
     { "dexNr": 1, "name": "Bulbasaur", "notes": "Confirmed available in Pokemon GO Max Battles." }
+  ],
+
+  "formSplitGigantamaxDexNumbers": [
+    { "dexNr": 849, "name": "Toxtricity", "forms": ["AMPED", "LOW_KEY"], "notes": "pokemon-go-api only lists one generic GIGANTAMAX assetForm, but Gigantamax Toxtricity's appearance genuinely differs by which form (Amped/Low Key) evolved into it — confirmed via PokeAPI's separate toxtricity-amped-gmax/toxtricity-low-key-gmax varieties (visually distinct art). Split into one GMax entry per form here instead of the single generic one." }
+  ],
+
+  "formSplitDynamaxDexNumbers": [
   ]
 }

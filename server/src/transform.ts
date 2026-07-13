@@ -81,6 +81,33 @@ export function regionFromFormId(formId: string): Region | null {
   return match ? match[1] : null;
 }
 
+/**
+ * A species with multiple real alternate forms whose Gigantamax/Dynamax
+ * appearance genuinely differs per form (Toxtricity's Amped/Low Key, see
+ * sync-overrides.json's formSplitGigantamaxDexNumbers) is represented as a
+ * compound assetForms `form` value — `AMPED_GIGANTAMAX`, `LOW_KEY_DYNAMAX`,
+ * etc. — rather than the bare `GIGANTAMAX`/`DYNAMAX` used for single-form
+ * species. Every place that needs to recognize "this is a Gigantamax/Dynamax
+ * entry" must therefore check the suffix, not exact equality, or a
+ * form-qualified entry silently falls through as a regular/costume entry
+ * instead (this was confirmed live: before these suffix checks existed,
+ * Pikachu's blanket costume-like rule and the pokedexType derivation both
+ * only matched the bare string).
+ */
+export function isGigantamaxForm(form: string): boolean {
+  return form === 'GIGANTAMAX' || form.endsWith('_GIGANTAMAX');
+}
+
+export function isDynamaxForm(form: string): boolean {
+  return form === 'DYNAMAX' || form.endsWith('_DYNAMAX');
+}
+
+const MEGA_FORM_VALUES = new Set(['MEGA', 'MEGA_X', 'MEGA_Y']);
+
+export function isReservedBattleMechanicForm(form: string): boolean {
+  return MEGA_FORM_VALUES.has(form) || isGigantamaxForm(form) || isDynamaxForm(form);
+}
+
 export function buildCatalogId(params: {
   dexNr: number;
   formId: string;
@@ -211,9 +238,9 @@ function assetFormToEntries(
     form: assetForm.form,
     costume: assetForm.costume,
     isBaseForm: false,
-    pokedexType: (assetForm.form === 'GIGANTAMAX'
+    pokedexType: (assetForm.form && isGigantamaxForm(assetForm.form)
       ? 'max'
-      : assetForm.form === 'DYNAMAX'
+      : assetForm.form && isDynamaxForm(assetForm.form)
         ? 'dmax'
         : 'regular') as PokedexType,
   };
@@ -313,17 +340,18 @@ interface BaseFormDuplicate {
 }
 
 /**
- * `form` values that always represent a genuinely separate battle-mechanic
- * entry, never a cosmetic outfit AND never "the base form under a different
- * name." Two independent problems this guards against:
+ * `isReservedBattleMechanicForm` (defined near the top of this file,
+ * alongside `isGigantamaxForm`/`isDynamaxForm`) identifies `form` values
+ * that always represent a genuinely separate battle-mechanic entry, never a
+ * cosmetic outfit AND never "the base form under a different name." Two
+ * independent problems this guards against:
  *
  * 1. Costume misclassification: for species whose `form` values are "all"
  *    costume-like (Pikachu is currently the only one, but the same risk
  *    applies to any future blanket entry), these forms must never be
  *    reclassified as a costume — that would strip the signal
- *    pokedexType derivation relies on (`form === 'GIGANTAMAX' ? 'max' :
- *    form === 'DYNAMAX' ? 'dmax' : 'regular'`), silently filing it under
- *    the Regular Pokedex as a costume. Confirmed the hard way: Pikachu's
+ *    pokedexType derivation relies on, silently filing it under the
+ *    Regular Pokedex as a costume. Confirmed the hard way: Pikachu's
  *    PokeAPI-backfilled Gigantamax entry (see sync-overrides.json) landed
  *    as `pokedex_type: 'regular', costume: 'GIGANTAMAX'` before this
  *    exclusion (see isCostumeLikeForm below).
@@ -342,10 +370,9 @@ interface BaseFormDuplicate {
  *    exclusion (see findBaseFormDuplicate below).
  *
  * Regional forms (GALARIAN, ALOLA, HISUIAN, PALDEA, ...) and Primal forms
- * don't need to be listed here: they're matched via regionForms/
+ * don't need to be covered by it: they're matched via regionForms/
  * matchingAssetForm elsewhere and never reach either code path below.
  */
-const RESERVED_BATTLE_MECHANIC_FORMS = new Set(['MEGA', 'MEGA_X', 'MEGA_Y', 'GIGANTAMAX', 'DYNAMAX']);
 
 /**
  * Finds the named assetForms/regionForms entry (if any) whose sprite is
@@ -384,7 +411,7 @@ function findBaseFormDuplicate(pokemon: RawPokemon): BaseFormDuplicate | null {
       !af.isFemale &&
       af.image === baseImage &&
       (af.form || af.costume) &&
-      !(af.form && RESERVED_BATTLE_MECHANIC_FORMS.has(af.form))
+      !(af.form && isReservedBattleMechanicForm(af.form))
   );
   if (matchingAssetForm) {
     return {
@@ -560,14 +587,15 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
     // fallback image neither the base nor the named form use) — only
     // case (1) catches that one, since its sprite doesn't match the base.
     //
-    // Reserved battle-mechanic forms (MEGA, GIGANTAMAX, DYNAMAX, ...) are
-    // exempted from the sprite-identity check even when their sprite does
-    // match the base — Dynamax entries are deliberately synthesized with
-    // the base sprite (see RESERVED_BATTLE_MECHANIC_FORMS above), and
-    // that's a genuinely separate catalog entry (a distinct pokedexType),
-    // not a redundant duplicate the way Cherrim/Giratina's are.
+    // Reserved battle-mechanic forms (MEGA, GIGANTAMAX, DYNAMAX, and their
+    // per-form compound variants like AMPED_GIGANTAMAX) are exempted from
+    // the sprite-identity check even when their sprite does match the base
+    // — Dynamax entries are deliberately synthesized with the base sprite
+    // (see isReservedBattleMechanicForm above), and that's a genuinely
+    // separate catalog entry (a distinct pokedexType), not a redundant
+    // duplicate the way Cherrim/Giratina's are.
     const isPlainDuplicate = !assetForm.form && !assetForm.costume && !assetForm.isFemale;
-    const isReservedForm = !!assetForm.form && RESERVED_BATTLE_MECHANIC_FORMS.has(assetForm.form);
+    const isReservedForm = !!assetForm.form && isReservedBattleMechanicForm(assetForm.form);
     const isSpriteIdenticalToBase =
       !assetForm.isFemale &&
       !!pokemon.assets &&
@@ -805,7 +833,7 @@ const COSTUME_LIKE_FORMS: Record<string, Set<string> | 'all'> = {
 };
 
 function isCostumeLikeForm(speciesId: string, form: string): boolean {
-  if (RESERVED_BATTLE_MECHANIC_FORMS.has(form)) {
+  if (isReservedBattleMechanicForm(form)) {
     return false;
   }
   const override = COSTUME_LIKE_FORMS[speciesId];

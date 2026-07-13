@@ -25,6 +25,8 @@ interface SyncOverrides {
   missingAssetLinkDexNumbers: { dexNr: number }[];
   releasedGigantamaxDexNumbers: { dexNr: number }[];
   releasedDynamaxDexNumbers: { dexNr: number }[];
+  formSplitGigantamaxDexNumbers: { dexNr: number; forms: string[] }[];
+  formSplitDynamaxDexNumbers: { dexNr: number; forms: string[] }[];
 }
 
 const SYNC_OVERRIDES_PATH = join(__dirname, 'sync-overrides.json');
@@ -151,6 +153,125 @@ async function backfillReleasedDynamaxForms(
   }
 
   console.log(`Dynamax backfill: ${patchedCount} of ${releasedDynamaxDexNumbers.size} species patched.`);
+
+  return patched;
+}
+
+function gigantamaxFormSlug(form: string): string {
+  return form.toLowerCase().replace(/_/g, '-');
+}
+
+/**
+ * A handful of species have multiple real alternate forms whose Gigantamax
+ * appearance genuinely differs per form (Toxtricity's Amped/Low Key,
+ * confirmed via PokeAPI's separate toxtricity-amped-gmax/
+ * toxtricity-low-key-gmax varieties — visually distinct art). pokemon-go-api
+ * only ever lists one generic GIGANTAMAX assetForm regardless, so for each
+ * species in `formSplitGigantamaxDexNumbers` this removes that single
+ * generic entry and replaces it with one `{FORM}_GIGANTAMAX` entry per
+ * listed form, using PokeAPI's per-form gmax variety when available. Runs
+ * after backfillReleasedGigantamaxForms so it can assume a generic
+ * GIGANTAMAX assetForm already exists (either native to pokemon-go-api, or
+ * just backfilled) to split.
+ */
+async function splitGigantamaxFormsFromPokeApi(
+  pokedex: RawPokemon[],
+  overrides: SyncOverrides
+): Promise<RawPokemon[]> {
+  const patched = [...pokedex];
+  const bySpecies = new Map(overrides.formSplitGigantamaxDexNumbers.map(e => [e.dexNr, e.forms]));
+  let patchedCount = 0;
+
+  for (let index = 0; index < patched.length; index++) {
+    const pokemon = patched[index];
+    const forms = bySpecies.get(pokemon.dexNr);
+    if (!forms) {
+      continue;
+    }
+
+    const genericGmax = pokemon.assetForms.find(af => af.form === GIGANTAMAX_FORM);
+    if (!genericGmax) {
+      continue;
+    }
+
+    const otherAssetForms = pokemon.assetForms.filter(af => af.form !== GIGANTAMAX_FORM);
+    const splitAssetForms = await Promise.all(
+      forms.map(async form => {
+        const sprites = await fetchPokeApiGigantamaxSprites(pokemon.names.English, gigantamaxFormSlug(form));
+        return {
+          form: `${form}_${GIGANTAMAX_FORM}`,
+          costume: null,
+          isFemale: false,
+          // Falls back to the original generic sprite (never drops a listed
+          // form) if PokeAPI doesn't have this specific form's own variety.
+          image: sprites?.image ?? genericGmax.image,
+          shinyImage: sprites?.shinyImage ?? genericGmax.shinyImage,
+        };
+      })
+    );
+
+    patched[index] = {
+      ...pokemon,
+      assetForms: [...otherAssetForms, ...splitAssetForms],
+    };
+    patchedCount++;
+  }
+
+  console.log(
+    `Gigantamax form split: ${patchedCount} of ${overrides.formSplitGigantamaxDexNumbers.length} species patched.`
+  );
+
+  return patched;
+}
+
+/**
+ * Dynamax equivalent of splitGigantamaxFormsFromPokeApi — but since Dynamax
+ * has no distinct art anywhere (confirmed: no per-species/per-form Dynamax
+ * signal exists in pokemon-go-api or PokeAPI at all), each split entry just
+ * reuses that specific form's OWN existing sprite (not the base species
+ * sprite backfillReleasedDynamaxForms uses) — no PokeAPI fetch needed. Runs
+ * after backfillReleasedDynamaxForms; a no-op for a species not also on
+ * `releasedDynamaxDexNumbers` yet (nothing to split).
+ */
+function splitDynamaxFormsFromPokeApi(pokedex: RawPokemon[], overrides: SyncOverrides): RawPokemon[] {
+  const bySpecies = new Map(overrides.formSplitDynamaxDexNumbers.map(e => [e.dexNr, e.forms]));
+  let patchedCount = 0;
+
+  const patched = pokedex.map(pokemon => {
+    const forms = bySpecies.get(pokemon.dexNr);
+    if (!forms) {
+      return pokemon;
+    }
+
+    const genericDmax = pokemon.assetForms.find(af => af.form === DYNAMAX_FORM);
+    if (!genericDmax) {
+      return pokemon;
+    }
+
+    const otherAssetForms = pokemon.assetForms.filter(af => af.form !== DYNAMAX_FORM);
+    const splitAssetForms = forms.flatMap(form => {
+      const formAssetForm = pokemon.assetForms.find(af => af.form === form);
+      if (!formAssetForm) {
+        return [];
+      }
+      return [
+        {
+          form: `${form}_${DYNAMAX_FORM}`,
+          costume: null,
+          isFemale: false,
+          image: formAssetForm.image,
+          shinyImage: formAssetForm.shinyImage,
+        },
+      ];
+    });
+
+    patchedCount++;
+    return { ...pokemon, assetForms: [...otherAssetForms, ...splitAssetForms] };
+  });
+
+  console.log(
+    `Dynamax form split: ${patchedCount} of ${overrides.formSplitDynamaxDexNumbers.length} species patched.`
+  );
 
   return patched;
 }
@@ -316,7 +437,9 @@ async function fetchPokedex(): Promise<RawPokemon[]> {
   const assetsBackfilled = await backfillMissingAssetsFromPokeApi(linkPatched);
   const megasBackfilled = await backfillCollidingMegaSpritesFromPokeApi(assetsBackfilled);
   const gmaxBackfilled = await backfillReleasedGigantamaxForms(megasBackfilled, overrides);
-  return backfillReleasedDynamaxForms(gmaxBackfilled, overrides);
+  const dmaxBackfilled = await backfillReleasedDynamaxForms(gmaxBackfilled, overrides);
+  const gmaxSplit = await splitGigantamaxFormsFromPokeApi(dmaxBackfilled, overrides);
+  return splitDynamaxFormsFromPokeApi(gmaxSplit, overrides);
 }
 
 /**
