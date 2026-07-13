@@ -1,0 +1,12 @@
+{
+  "_readme": "Hand-edited config for known gaps in pokemon-go-api's upstream data that npm run sync patches in from PokeAPI. Edit freely — this file is read fresh on every sync, no code changes or redeploy needed.",
+
+  "missingAssetLinkDexNumbers": [
+    { "dexNr": 807, "name": "Zeraora", "notes": "pokemon-go-api leaves assets: null, but real sprite art exists at the standard pm{dexNr}.icon.png URL in its own asset repo — an upstream linking gap, not an unreleased species." },
+    { "dexNr": 973, "name": "Flamigo", "notes": "Same linking gap as Zeraora." }
+  ],
+
+  "releasedGigantamaxDexNumbers": [
+    { "dexNr": 52, "name": "Meowth", "notes": "Gigantamax Meowth has been released in Pokemon GO but pokemon-go-api doesn't list a GIGANTAMAX assetForms entry for it yet. Backfilled from PokeAPI's meowth-gmax variety sprite. Only add species here once you've confirmed they were actually released in-game — most Sword/Shield Gigantamax forms never were." }
+  ]
+}

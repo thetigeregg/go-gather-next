@@ -1,4 +1,4 @@
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, initSchema } from './db.js';
@@ -12,41 +12,41 @@ const IMAGES_DIR = join(__dirname, '..', 'data', 'images');
 const IMAGE_CONCURRENCY = 16;
 
 /**
- * pokemon-go-api leaves `assets: null` for these species even though real
- * sprite art exists in its own asset repo at the standard `pm{dexNr}.icon.png`
- * naming convention (confirmed by fetching the files directly) — an upstream
- * linking gap, not evidence the species is unreleased like the ~69 other
- * `assets: null` species genuinely are (those 404 at the same URL pattern).
- * Filled in here so the rest of the pipeline can treat them like any other
- * fully-described species, rather than special-casing them in transform.ts.
+ * Hand-edited allowlists of known upstream pokemon-go-api data gaps that
+ * this sync script patches from PokeAPI — see sync-overrides.json's own
+ * `_readme` for the full rationale on each list. Kept in a plain JSON file
+ * (rather than hardcoded here) so they can be edited directly without a
+ * code change, matching how equivalent per-dex-number lists (e.g.
+ * excludedDexNumbers) are already user-editable via the Settings UI —
+ * this file is this script's equivalent, since sync.ts runs standalone
+ * before the frontend/UserSettings exist to read from.
  */
-const MISSING_ASSET_LINK_DEX_NUMBERS = new Set([807, 973]); // Zeraora, Flamigo
+interface SyncOverrides {
+  missingAssetLinkDexNumbers: { dexNr: number }[];
+  releasedGigantamaxDexNumbers: { dexNr: number }[];
+}
+
+const SYNC_OVERRIDES_PATH = join(__dirname, 'sync-overrides.json');
+
+async function loadSyncOverrides(): Promise<SyncOverrides> {
+  const raw = await readFile(SYNC_OVERRIDES_PATH, 'utf-8');
+  return JSON.parse(raw) as SyncOverrides;
+}
 
 function assetUrlsForDexNumber(dexNr: number): { image: string; shinyImage: string } {
   const base = `https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm${dexNr}`;
   return { image: `${base}.icon.png`, shinyImage: `${base}.s.icon.png` };
 }
 
-function patchMissingAssetLinks(pokedex: RawPokemon[]): RawPokemon[] {
+function patchMissingAssetLinks(pokedex: RawPokemon[], overrides: SyncOverrides): RawPokemon[] {
+  const missingAssetLinkDexNumbers = new Set(overrides.missingAssetLinkDexNumbers.map(e => e.dexNr));
   return pokedex.map(pokemon => {
-    if (!MISSING_ASSET_LINK_DEX_NUMBERS.has(pokemon.dexNr) || pokemon.assets) {
+    if (!missingAssetLinkDexNumbers.has(pokemon.dexNr) || pokemon.assets) {
       return pokemon;
     }
     return { ...pokemon, assets: assetUrlsForDexNumber(pokemon.dexNr) };
   });
 }
-
-/**
- * Species whose Gigantamax form has genuinely been released in Pokemon GO
- * but pokemon-go-api doesn't list it as an assetForms entry yet — a real
- * upstream data gap, same category as MISSING_ASSET_LINK_DEX_NUMBERS above,
- * confirmed case-by-case (NOT every species with a PokeAPI `-gmax` variety
- * belongs here: most Gigantamax forms from Sword/Shield were never added to
- * Pokemon GO at all, so blanket-backfilling every PokeAPI gmax variety would
- * fabricate catalog entries for forms that were never actually catchable).
- * Add to this set only for species you've confirmed were released in-game.
- */
-const RELEASED_GIGANTAMAX_DEX_NUMBERS = new Set([52]); // Meowth
 
 const GIGANTAMAX_FORM = 'GIGANTAMAX';
 
@@ -57,13 +57,17 @@ const GIGANTAMAX_FORM = 'GIGANTAMAX';
  * rest of the pipeline — including transform.ts's `pokedexType: 'max'`
  * derivation — with no special-casing needed downstream.
  */
-async function backfillReleasedGigantamaxForms(pokedex: RawPokemon[]): Promise<RawPokemon[]> {
+async function backfillReleasedGigantamaxForms(
+  pokedex: RawPokemon[],
+  overrides: SyncOverrides
+): Promise<RawPokemon[]> {
+  const releasedGigantamaxDexNumbers = new Set(overrides.releasedGigantamaxDexNumbers.map(e => e.dexNr));
   const patched = [...pokedex];
   let patchedCount = 0;
 
   for (let index = 0; index < patched.length; index++) {
     const pokemon = patched[index];
-    if (!RELEASED_GIGANTAMAX_DEX_NUMBERS.has(pokemon.dexNr)) {
+    if (!releasedGigantamaxDexNumbers.has(pokemon.dexNr)) {
       continue;
     }
     const alreadyHasGmax = pokemon.assetForms.some(af => af.form === GIGANTAMAX_FORM);
@@ -93,7 +97,7 @@ async function backfillReleasedGigantamaxForms(pokedex: RawPokemon[]): Promise<R
   }
 
   console.log(
-    `PokeAPI Gigantamax backfill: ${patchedCount} of ${RELEASED_GIGANTAMAX_DEX_NUMBERS.size} species patched.`
+    `PokeAPI Gigantamax backfill: ${patchedCount} of ${releasedGigantamaxDexNumbers.size} species patched.`
   );
 
   return patched;
@@ -250,15 +254,16 @@ async function backfillCollidingMegaSpritesFromPokeApi(
 }
 
 async function fetchPokedex(): Promise<RawPokemon[]> {
+  const overrides = await loadSyncOverrides();
   const response = await fetch(POKEDEX_URL);
   if (!response.ok) {
     throw new Error(`Failed to fetch pokedex.json: ${response.status} ${response.statusText}`);
   }
   const pokedex = (await response.json()) as RawPokemon[];
-  const linkPatched = patchMissingAssetLinks(pokedex);
+  const linkPatched = patchMissingAssetLinks(pokedex, overrides);
   const assetsBackfilled = await backfillMissingAssetsFromPokeApi(linkPatched);
   const megasBackfilled = await backfillCollidingMegaSpritesFromPokeApi(assetsBackfilled);
-  return backfillReleasedGigantamaxForms(megasBackfilled);
+  return backfillReleasedGigantamaxForms(megasBackfilled, overrides);
 }
 
 /**
