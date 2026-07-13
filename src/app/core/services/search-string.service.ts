@@ -16,16 +16,22 @@ import { UserDataService } from './user-data.service';
 type Palette = 'default' | 'shiny';
 type GenderFilter = 'male' | 'female' | 'genderless';
 
-/** Every generated search string excludes the DataJar-style "dex tracking"
- * tag matching its own palette AND pokedex type — a Pokemon already tagged
- * as logged toward that specific dex doesn't need re-catching. */
-const DEX_TAG_BY_POKEDEX_TYPE: Record<PokedexType, { nonShiny: string; shiny: string }> = {
-  regular: { nonShiny: 'Living Dex', shiny: 'Shiny Dex' },
-  mega: { nonShiny: 'Mega Dex', shiny: 'Shiny Mega Dex' },
-  max: { nonShiny: 'GMax Dex', shiny: 'Shiny GMax Dex' },
-  dmax: { nonShiny: 'DMax Dex', shiny: 'Shiny DMax Dex' },
-  xxl: { nonShiny: 'XXL Dex', shiny: 'Shiny XXL Dex' },
-  xxs: { nonShiny: 'XXS Dex', shiny: 'Shiny XXS Dex' },
+/** In-game dex-completion tags are atomic/composable, not one tag per
+ * pokedex-type+palette combination — a shiny Gigantamax catch gets both
+ * `GMax` and `Shiny` applied together, not a fused "Shiny GMax Dex" tag.
+ * This maps each non-regular pokedex type to its one attribute tag; `Living
+ * Dex`/`Shiny` (below) are handled separately since they're palette-driven
+ * rather than pokedex-type-driven. `[XXS]`/`[XXL]`/`[Mega]` are bracketed
+ * in-game specifically to avoid colliding with Pokemon GO's own reserved
+ * `xxs`/`xxl`/`megaevolve` search keywords — confirmed brackets don't break
+ * search-bar parsing. `Shiny`/`GMax`/`DMax` don't need brackets since tags
+ * are always `#`-prefixed and keywords are bare, so there's no ambiguity. */
+const ATOMIC_TAG_BY_POKEDEX_TYPE: Partial<Record<PokedexType, string>> = {
+  mega: '[Mega]',
+  max: 'GMax',
+  dmax: 'DMax',
+  xxl: '[XXL]',
+  xxs: '[XXS]',
 };
 
 /** Mega/GMax/DMax entries share the same speciesName/dexNr as their
@@ -253,8 +259,21 @@ export class SearchStringService {
     // string. So each shared filter (shiny/gender/region/costume/dex-tag/
     // always-excluded-tags) is ANDed exactly once around the whole species
     // group, not distributed per species.
-    const dexTags = DEX_TAG_BY_POKEDEX_TYPE[this.pokedexType];
-    const dexTag = desiredPalette === 'shiny' ? dexTags.shiny : dexTags.nonShiny;
+    const atomicTag = ATOMIC_TAG_BY_POKEDEX_TYPE[this.pokedexType];
+    const excludedDexTags: string[] = [];
+    if (desiredPalette === 'shiny') {
+      // Shiny is its own atomic tag regardless of pokedex type — a shiny
+      // regular catch is tagged `Shiny` alone, not `Living Dex` + `Shiny`
+      // (Living Dex specifically means "the plain, non-shiny baseline").
+      excludedDexTags.push('Shiny');
+      if (atomicTag) {
+        excludedDexTags.push(atomicTag);
+      }
+    } else if (atomicTag) {
+      excludedDexTags.push(atomicTag);
+    } else {
+      excludedDexTags.push('Living Dex');
+    }
     const pokedexTypeKeyword = KEYWORD_BY_POKEDEX_TYPE[this.pokedexType];
     const pokedexTypeSize = SIZE_BY_POKEDEX_TYPE[this.pokedexType];
 
@@ -275,7 +294,7 @@ export class SearchStringService {
         ? [term({ kind: 'region', value: toSearchRegion(desiredAltRegion) })]
         : []),
       not(term({ kind: 'keyword', value: 'costume' })),
-      not(term({ kind: 'tag', value: dexTag })),
+      ...excludedDexTags.map(tag => not(term({ kind: 'tag', value: tag }))),
       ...ALWAYS_EXCLUDED_TAGS.map(tag => not(term({ kind: 'tag', value: tag })))
     );
 
