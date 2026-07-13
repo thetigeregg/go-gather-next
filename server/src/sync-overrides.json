@@ -590,6 +590,81 @@
       "dexNr": 884,
       "name": "Duraludon",
       "notes": "Confirmed available in Pokemon GO Max Battles (Pokemon GO Hub's Available Dynamax/Gigantamax Pokemon list, cross-checked against pokemon-go-api's own assets)."
+    },
+    {
+      "dexNr": 144,
+      "name": "Articuno",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 145,
+      "name": "Zapdos",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 146,
+      "name": "Moltres",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 243,
+      "name": "Raikou",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 244,
+      "name": "Entei",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 245,
+      "name": "Suicune",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 249,
+      "name": "Lugia",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 250,
+      "name": "Ho-Oh",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 377,
+      "name": "Regirock",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 378,
+      "name": "Regice",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 379,
+      "name": "Registeel",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 380,
+      "name": "Latias",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 381,
+      "name": "Latios",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 891,
+      "name": "Kubfu",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
+    },
+    {
+      "dexNr": 892,
+      "name": "Urshifu",
+      "notes": "Re-added after excluding these on an unverified/misleading 'is_deployable' field from a third-party source — that field's real meaning was never confirmed and directly contradicted the user's own in-game observation of Dynamax Raikou. Treat the source's visible/isAvailable list as authoritative instead."
     }
   ],
   "formSplitGigantamaxDexNumbers": [
