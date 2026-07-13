@@ -1,7 +1,14 @@
 import { Injectable } from '@angular/core';
 import { CatalogEntry, PokedexType, Region as RegionEnum } from '@go-gather/shared';
 import { serializeQuery } from '../search-engine/search-query.builder';
-import { Region as SearchRegion, and, not, or, term } from '../search-engine/search-query.model';
+import {
+  Region as SearchRegion,
+  SimpleKeyword,
+  and,
+  not,
+  or,
+  term,
+} from '../search-engine/search-query.model';
 import { PokeDataService } from './poke-data.service';
 import { UserDataService } from './user-data.service';
 
@@ -16,6 +23,19 @@ const DEX_TAG_BY_POKEDEX_TYPE: Record<PokedexType, { nonShiny: string; shiny: st
   mega: { nonShiny: 'Mega Dex', shiny: 'Shiny Mega Dex' },
   max: { nonShiny: 'GMax Dex', shiny: 'Shiny GMax Dex' },
   dmax: { nonShiny: 'DMax Dex', shiny: 'Shiny DMax Dex' },
+};
+
+/** Mega/GMax/DMax entries share the same speciesName/dexNr as their
+ * regular-dex counterpart (e.g. "Venusaur" the base species and "Mega
+ * Venusaur" both have speciesName "Venusaur"), so a search string built
+ * purely from species names would also match the regular, non-evolved
+ * Pokemon. Adding the matching in-game search keyword restricts the string
+ * to just that pokedex type's own entries. `regular` has no keyword of its
+ * own — a bare species name IS the regular-dex search already. */
+const KEYWORD_BY_POKEDEX_TYPE: Partial<Record<PokedexType, SimpleKeyword>> = {
+  mega: 'megaevolve',
+  max: 'gigantamax',
+  dmax: 'dynamax',
 };
 
 /** Excluded from every generated search string regardless of palette/pokedex
@@ -222,6 +242,7 @@ export class SearchStringService {
     // group, not distributed per species.
     const dexTags = DEX_TAG_BY_POKEDEX_TYPE[this.pokedexType];
     const dexTag = desiredPalette === 'shiny' ? dexTags.shiny : dexTags.nonShiny;
+    const pokedexTypeKeyword = KEYWORD_BY_POKEDEX_TYPE[this.pokedexType];
 
     const speciesNode =
       speciesNames.length === 1
@@ -233,6 +254,7 @@ export class SearchStringService {
         ? term({ kind: 'keyword', value: 'shiny' })
         : not(term({ kind: 'keyword', value: 'shiny' })),
       speciesNode,
+      ...(pokedexTypeKeyword ? [term({ kind: 'keyword', value: pokedexTypeKeyword })] : []),
       ...(desiredGender !== 'genderless' ? [term({ kind: 'gender', value: desiredGender })] : []),
       ...(desiredAltRegion
         ? [term({ kind: 'region', value: toSearchRegion(desiredAltRegion) })]
