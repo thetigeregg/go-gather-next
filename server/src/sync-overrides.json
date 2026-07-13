@@ -687,6 +687,14 @@
         "LOW_KEY"
       ],
       "notes": "Dynamax Toxtricity is separately listed for Amped Form and Low Key Form (Pokemon GO Hub's list carries distinct TOXTRICITY_AMPED/TOXTRICITY_LOW_KEY entries) — split into one DMax entry per form, each reusing that form's own regular sprite (Dynamax has no distinct art of its own)."
+    },
+  {"dexNr": 892,
+      "name": "Urshifu",
+      "forms": [
+        "SINGLE_STRIKE",
+        "RAPID_STRIKE"
+      ],
+      "notes": "Dynamax Urshifu is separately listed for Single Strike Style and Rapid Strike Style (Pokemon GO Hub's list carries distinct URSHIFU_SINGLE_STRIKE/URSHIFU_RAPID_STRIKE entries) — split into one DMax entry per form, each reusing that form's own regular sprite (Dynamax has no distinct art of its own)."
     }
   ]
 }
