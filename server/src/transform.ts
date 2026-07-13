@@ -30,6 +30,13 @@ export interface RawMegaEvolution {
   assets: RawAssets;
 }
 
+/** Only `id` is used (by sync.ts's final-evolution filtering for DMax) —
+ * pokemon-go-api's own evolution entries also carry `candies`/`item`/
+ * `quests`, none of which this app needs. */
+export interface RawEvolution {
+  id: string;
+}
+
 export interface RawPokemon {
   id: string;
   formId: string;
@@ -43,6 +50,11 @@ export interface RawPokemon {
   assetForms: RawAssetForm[];
   regionForms: Record<string, RawRegionPokemon>;
   megaEvolutions: Record<string, RawMegaEvolution>;
+  /** Empty array means this species has no further evolution — either a
+   * single-stage species or already the final stage of its family. Used by
+   * sync.ts to filter the DMax pokedex down to final forms only when
+   * `dmaxOnlyFinalEvolution` is set in sync-overrides.json. */
+  evolutions: RawEvolution[];
 }
 
 export interface RawRegionPokemon {

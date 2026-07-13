@@ -1,5 +1,5 @@
 {
-  "_readme": "Hand-edited config for known gaps in pokemon-go-api's upstream data that npm run sync patches in from PokeAPI. Edit freely — this file is read fresh on every sync, no code changes or redeploy needed. Note on releasedDynamaxDexNumbers specifically: unlike Gigantamax, Dynamax has no distinct sprite or per-species flag in pokemon-go-api OR PokeAPI (it's a universal mainline-game mechanic with no unique art) — entries here just mark a species as eligible for a DMax Pokedex entry that reuses its existing Regular sprite, no network fetch involved.",
+  "_readme": "Hand-edited config for known gaps in pokemon-go-api's upstream data that npm run sync patches in from PokeAPI. Edit freely — this file is read fresh on every sync, no code changes or redeploy needed. Note on releasedDynamaxDexNumbers specifically: unlike Gigantamax, Dynamax has no distinct sprite or per-species flag in pokemon-go-api OR PokeAPI (it's a universal mainline-game mechanic with no unique art) — entries here just mark a species as eligible for a DMax Pokedex entry that reuses its existing Regular sprite, no network fetch involved. dmaxOnlyFinalEvolution (applies to both releasedDynamaxDexNumbers AND formSplitDynamaxDexNumbers, not Gigantamax): when true, a listed species is silently skipped unless it's the final stage of its evolution line (pokemon-go-api's own evolutions: [] signal) — e.g. Bulbasaur/Ivysaur produce no DMax entry, only Venusaur does. Does NOT auto-redirect a mid-chain entry to its final form; list the final-form species itself to get its DMax entry. Set false to include every listed stage, matching pre-flag behavior.",
   "missingAssetLinkDexNumbers": [
     {
       "dexNr": 807,
@@ -24,6 +24,7 @@
       "notes": "Gigantamax Pikachu has been released in Pokemon GO but pokemon-go-api doesn't list a GIGANTAMAX assetForms entry for it yet. Backfilled from PokeAPI's pikachu-gmax variety sprite. Only add species here once you've confirmed they were actually released in-game — most Sword/Shield Gigantamax forms never were."
     }
   ],
+  "dmaxOnlyFinalEvolution": true,
   "releasedDynamaxDexNumbers": [
     {
       "dexNr": 1,

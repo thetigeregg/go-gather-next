@@ -24,6 +24,7 @@ const IMAGE_CONCURRENCY = 16;
 interface SyncOverrides {
   missingAssetLinkDexNumbers: { dexNr: number }[];
   releasedGigantamaxDexNumbers: { dexNr: number }[];
+  dmaxOnlyFinalEvolution: boolean;
   releasedDynamaxDexNumbers: { dexNr: number }[];
   formSplitGigantamaxDexNumbers: { dexNr: number; forms: string[] }[];
   formSplitDynamaxDexNumbers: { dexNr: number; forms: string[] }[];
@@ -109,6 +110,21 @@ async function backfillReleasedGigantamaxForms(
 const DYNAMAX_FORM = 'DYNAMAX';
 
 /**
+ * A species with `evolutions: []` in pokemon-go-api's raw data is either a
+ * single-stage species or already the final stage of its family — used to
+ * filter the DMax pokedex down to "only the final evolved form" when
+ * `dmaxOnlyFinalEvolution` is set (see sync-overrides.json's `_readme`).
+ * Computed once from the raw, pre-backfill pokedex: nothing in this sync
+ * pipeline ever mutates `evolutions`, so it stays valid through every
+ * subsequent patch/backfill step.
+ */
+function finalEvolutionDexNumbers(pokedex: RawPokemon[]): Set<number> {
+  return new Set(
+    pokedex.filter(pokemon => pokemon.evolutions.length === 0).map(pokemon => pokemon.dexNr)
+  );
+}
+
+/**
  * Unlike Gigantamax, Dynamax has no distinct sprite anywhere — it's a
  * universal mainline-game mechanic (any Pokemon can Dynamax) with no unique
  * art, and neither pokemon-go-api nor PokeAPI has any per-species Dynamax
@@ -120,7 +136,8 @@ const DYNAMAX_FORM = 'DYNAMAX';
  */
 async function backfillReleasedDynamaxForms(
   pokedex: RawPokemon[],
-  overrides: SyncOverrides
+  overrides: SyncOverrides,
+  finalEvolutionDexNrs: Set<number>
 ): Promise<RawPokemon[]> {
   const releasedDynamaxDexNumbers = new Set(overrides.releasedDynamaxDexNumbers.map(e => e.dexNr));
   const patched = [...pokedex];
@@ -129,6 +146,9 @@ async function backfillReleasedDynamaxForms(
   for (let index = 0; index < patched.length; index++) {
     const pokemon = patched[index];
     if (!releasedDynamaxDexNumbers.has(pokemon.dexNr) || !pokemon.assets) {
+      continue;
+    }
+    if (overrides.dmaxOnlyFinalEvolution && !finalEvolutionDexNrs.has(pokemon.dexNr)) {
       continue;
     }
     const alreadyHasDmax = pokemon.assetForms.some(af => af.form === DYNAMAX_FORM);
@@ -233,13 +253,20 @@ async function splitGigantamaxFormsFromPokeApi(
  * after backfillReleasedDynamaxForms; a no-op for a species not also on
  * `releasedDynamaxDexNumbers` yet (nothing to split).
  */
-function splitDynamaxFormsFromPokeApi(pokedex: RawPokemon[], overrides: SyncOverrides): RawPokemon[] {
+function splitDynamaxFormsFromPokeApi(
+  pokedex: RawPokemon[],
+  overrides: SyncOverrides,
+  finalEvolutionDexNrs: Set<number>
+): RawPokemon[] {
   const bySpecies = new Map(overrides.formSplitDynamaxDexNumbers.map(e => [e.dexNr, e.forms]));
   let patchedCount = 0;
 
   const patched = pokedex.map(pokemon => {
     const forms = bySpecies.get(pokemon.dexNr);
     if (!forms) {
+      return pokemon;
+    }
+    if (overrides.dmaxOnlyFinalEvolution && !finalEvolutionDexNrs.has(pokemon.dexNr)) {
       return pokemon;
     }
 
@@ -433,13 +460,14 @@ async function fetchPokedex(): Promise<RawPokemon[]> {
     throw new Error(`Failed to fetch pokedex.json: ${response.status} ${response.statusText}`);
   }
   const pokedex = (await response.json()) as RawPokemon[];
+  const finalEvolutionDexNrs = finalEvolutionDexNumbers(pokedex);
   const linkPatched = patchMissingAssetLinks(pokedex, overrides);
   const assetsBackfilled = await backfillMissingAssetsFromPokeApi(linkPatched);
   const megasBackfilled = await backfillCollidingMegaSpritesFromPokeApi(assetsBackfilled);
   const gmaxBackfilled = await backfillReleasedGigantamaxForms(megasBackfilled, overrides);
-  const dmaxBackfilled = await backfillReleasedDynamaxForms(gmaxBackfilled, overrides);
+  const dmaxBackfilled = await backfillReleasedDynamaxForms(gmaxBackfilled, overrides, finalEvolutionDexNrs);
   const gmaxSplit = await splitGigantamaxFormsFromPokeApi(dmaxBackfilled, overrides);
-  return splitDynamaxFormsFromPokeApi(gmaxSplit, overrides);
+  return splitDynamaxFormsFromPokeApi(gmaxSplit, overrides, finalEvolutionDexNrs);
 }
 
 /**
