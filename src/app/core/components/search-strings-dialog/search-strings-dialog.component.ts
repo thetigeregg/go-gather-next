@@ -15,13 +15,15 @@ export interface SearchStringConfig {
 const DEFAULT_LABELS: Record<PokedexType, string> = {
   regular: 'Default (Non-Shiny)',
   mega: 'Mega',
-  max: 'Max',
+  max: 'GMax',
+  dmax: 'DMax',
 };
 
 const SHINY_LABELS: Record<PokedexType, string> = {
   regular: 'Shiny',
   mega: 'Mega Shiny',
-  max: 'Max Shiny',
+  max: 'GMax Shiny',
+  dmax: 'DMax Shiny',
 };
 
 @Component({

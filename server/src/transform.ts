@@ -211,7 +211,11 @@ function assetFormToEntries(
     form: assetForm.form,
     costume: assetForm.costume,
     isBaseForm: false,
-    pokedexType: (assetForm.form === 'GIGANTAMAX' ? 'max' : 'regular') as PokedexType,
+    pokedexType: (assetForm.form === 'GIGANTAMAX'
+      ? 'max'
+      : assetForm.form === 'DYNAMAX'
+        ? 'dmax'
+        : 'regular') as PokedexType,
   };
 
   return assetToEntries(
@@ -309,6 +313,41 @@ interface BaseFormDuplicate {
 }
 
 /**
+ * `form` values that always represent a genuinely separate battle-mechanic
+ * entry, never a cosmetic outfit AND never "the base form under a different
+ * name." Two independent problems this guards against:
+ *
+ * 1. Costume misclassification: for species whose `form` values are "all"
+ *    costume-like (Pikachu is currently the only one, but the same risk
+ *    applies to any future blanket entry), these forms must never be
+ *    reclassified as a costume — that would strip the signal
+ *    pokedexType derivation relies on (`form === 'GIGANTAMAX' ? 'max' :
+ *    form === 'DYNAMAX' ? 'dmax' : 'regular'`), silently filing it under
+ *    the Regular Pokedex as a costume. Confirmed the hard way: Pikachu's
+ *    PokeAPI-backfilled Gigantamax entry (see sync-overrides.json) landed
+ *    as `pokedex_type: 'regular', costume: 'GIGANTAMAX'` before this
+ *    exclusion (see isCostumeLikeForm below).
+ * 2. Base-form dedup false positive: findBaseFormDuplicate (right below)
+ *    normally assumes a named assetForm whose sprite matches the base
+ *    sprite means the base form IS that named variant under the hood
+ *    (Cherrim's "Overcast Form", Giratina's "Altered Forme", ...) and
+ *    folds its name into the base row. Dynamax entries are deliberately
+ *    synthesized with a sprite identical to the base (see
+ *    backfillReleasedDynamaxForms in sync.ts — Dynamax has no distinct art
+ *    anywhere), which otherwise trips this same "is secretly the base
+ *    form" heuristic and hijacks the base row's name/pokedexType instead
+ *    of producing its own separate DMax entry. Confirmed the hard way:
+ *    Bulbasaur's synthesized DYNAMAX entry replaced the base "Bulbasaur"
+ *    row with "Bulbasaur (Dynamax)" / pokedexType 'regular' before this
+ *    exclusion (see findBaseFormDuplicate below).
+ *
+ * Regional forms (GALARIAN, ALOLA, HISUIAN, PALDEA, ...) and Primal forms
+ * don't need to be listed here: they're matched via regionForms/
+ * matchingAssetForm elsewhere and never reach either code path below.
+ */
+const RESERVED_BATTLE_MECHANIC_FORMS = new Set(['MEGA', 'MEGA_X', 'MEGA_Y', 'GIGANTAMAX', 'DYNAMAX']);
+
+/**
  * Finds the named assetForms/regionForms entry (if any) whose sprite is
  * identical to `pokemon.assets` — the same duplicate later skipped further
  * down in pokemonToEntries's assetForms/regionForms loops. Used so the
@@ -341,7 +380,11 @@ function findBaseFormDuplicate(pokemon: RawPokemon): BaseFormDuplicate | null {
   }
 
   const matchingAssetForm = pokemon.assetForms.find(
-    af => !af.isFemale && af.image === baseImage && (af.form || af.costume)
+    af =>
+      !af.isFemale &&
+      af.image === baseImage &&
+      (af.form || af.costume) &&
+      !(af.form && RESERVED_BATTLE_MECHANIC_FORMS.has(af.form))
   );
   if (matchingAssetForm) {
     return {
@@ -516,9 +559,20 @@ export function pokemonToEntries(pokemon: RawPokemon): CatalogEntry[] {
     // assetForm whose sprite differs from the base (a lower-quality
     // fallback image neither the base nor the named form use) — only
     // case (1) catches that one, since its sprite doesn't match the base.
+    //
+    // Reserved battle-mechanic forms (MEGA, GIGANTAMAX, DYNAMAX, ...) are
+    // exempted from the sprite-identity check even when their sprite does
+    // match the base — Dynamax entries are deliberately synthesized with
+    // the base sprite (see RESERVED_BATTLE_MECHANIC_FORMS above), and
+    // that's a genuinely separate catalog entry (a distinct pokedexType),
+    // not a redundant duplicate the way Cherrim/Giratina's are.
     const isPlainDuplicate = !assetForm.form && !assetForm.costume && !assetForm.isFemale;
+    const isReservedForm = !!assetForm.form && RESERVED_BATTLE_MECHANIC_FORMS.has(assetForm.form);
     const isSpriteIdenticalToBase =
-      !assetForm.isFemale && !!pokemon.assets && assetForm.image === pokemon.assets.image;
+      !assetForm.isFemale &&
+      !!pokemon.assets &&
+      assetForm.image === pokemon.assets.image &&
+      !isReservedForm;
     const isRedundantWithBaseForm = isPlainDuplicate || isSpriteIdenticalToBase;
     if (isRedundantWithBaseForm) {
       continue;
@@ -750,23 +804,8 @@ const COSTUME_LIKE_FORMS: Record<string, Set<string> | 'all'> = {
   FALINKS: new Set(['GOFEST_2025_TRAIN_CONDUCTOR']),
 };
 
-// Even for species whose `form` values are "all" costume-like (Pikachu is
-// currently the only one, but the same risk applies to any future blanket
-// entry), these are always genuine battle forms, never cosmetic outfits —
-// reclassifying one as a costume would strip the signal transform.ts's
-// pokedexType derivation relies on (`form === 'GIGANTAMAX' ? 'max' :
-// 'regular'`), silently filing it under the Regular Pokedex as a costume
-// instead of the Max Pokedex. Confirmed the hard way: Pikachu's
-// PokeAPI-backfilled Gigantamax entry (see sync-overrides.json) landed as
-// `pokedex_type: 'regular', costume: 'GIGANTAMAX'` before this exclusion.
-// Regional forms (GALARIAN, ALOLA, HISUIAN, PALDEA, ...) and Primal forms
-// don't need to be listed here: they're matched via regionForms/
-// matchingAssetForm elsewhere and never reach isCostumeLikeForm's
-// costume-vs-form fork in the first place.
-const NEVER_COSTUME_LIKE_FORMS = new Set(['MEGA', 'MEGA_X', 'MEGA_Y', 'GIGANTAMAX']);
-
 function isCostumeLikeForm(speciesId: string, form: string): boolean {
-  if (NEVER_COSTUME_LIKE_FORMS.has(form)) {
+  if (RESERVED_BATTLE_MECHANIC_FORMS.has(form)) {
     return false;
   }
   const override = COSTUME_LIKE_FORMS[speciesId];

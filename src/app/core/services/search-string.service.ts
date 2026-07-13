@@ -14,7 +14,8 @@ type GenderFilter = 'male' | 'female' | 'genderless';
 const DEX_TAG_BY_POKEDEX_TYPE: Record<PokedexType, { nonShiny: string; shiny: string }> = {
   regular: { nonShiny: 'Living Dex', shiny: 'Shiny Dex' },
   mega: { nonShiny: 'Mega Dex', shiny: 'Shiny Mega Dex' },
-  max: { nonShiny: 'Max Dex', shiny: 'Shiny Max Dex' },
+  max: { nonShiny: 'GMax Dex', shiny: 'Shiny GMax Dex' },
+  dmax: { nonShiny: 'DMax Dex', shiny: 'Shiny DMax Dex' },
 };
 
 /** Excluded from every generated search string regardless of palette/pokedex

@@ -24,6 +24,7 @@ const IMAGE_CONCURRENCY = 16;
 interface SyncOverrides {
   missingAssetLinkDexNumbers: { dexNr: number }[];
   releasedGigantamaxDexNumbers: { dexNr: number }[];
+  releasedDynamaxDexNumbers: { dexNr: number }[];
 }
 
 const SYNC_OVERRIDES_PATH = join(__dirname, 'sync-overrides.json');
@@ -99,6 +100,57 @@ async function backfillReleasedGigantamaxForms(
   console.log(
     `PokeAPI Gigantamax backfill: ${patchedCount} of ${releasedGigantamaxDexNumbers.size} species patched.`
   );
+
+  return patched;
+}
+
+const DYNAMAX_FORM = 'DYNAMAX';
+
+/**
+ * Unlike Gigantamax, Dynamax has no distinct sprite anywhere — it's a
+ * universal mainline-game mechanic (any Pokemon can Dynamax) with no unique
+ * art, and neither pokemon-go-api nor PokeAPI has any per-species Dynamax
+ * signal to key off (confirmed: no field resembling hasGigantamaxEvolution
+ * exists for it in either schema). So this just duplicates the species' own
+ * base sprite into a synthetic DYNAMAX assetForms entry for whichever
+ * hand-curated species are in `releasedDynamaxDexNumbers` — no PokeAPI
+ * fetch needed, since there's nothing distinct to fetch.
+ */
+async function backfillReleasedDynamaxForms(
+  pokedex: RawPokemon[],
+  overrides: SyncOverrides
+): Promise<RawPokemon[]> {
+  const releasedDynamaxDexNumbers = new Set(overrides.releasedDynamaxDexNumbers.map(e => e.dexNr));
+  const patched = [...pokedex];
+  let patchedCount = 0;
+
+  for (let index = 0; index < patched.length; index++) {
+    const pokemon = patched[index];
+    if (!releasedDynamaxDexNumbers.has(pokemon.dexNr) || !pokemon.assets) {
+      continue;
+    }
+    const alreadyHasDmax = pokemon.assetForms.some(af => af.form === DYNAMAX_FORM);
+    if (alreadyHasDmax) {
+      continue;
+    }
+
+    patched[index] = {
+      ...pokemon,
+      assetForms: [
+        ...pokemon.assetForms,
+        {
+          form: DYNAMAX_FORM,
+          costume: null,
+          isFemale: false,
+          image: pokemon.assets.image,
+          shinyImage: pokemon.assets.shinyImage,
+        },
+      ],
+    };
+    patchedCount++;
+  }
+
+  console.log(`Dynamax backfill: ${patchedCount} of ${releasedDynamaxDexNumbers.size} species patched.`);
 
   return patched;
 }
@@ -263,7 +315,8 @@ async function fetchPokedex(): Promise<RawPokemon[]> {
   const linkPatched = patchMissingAssetLinks(pokedex, overrides);
   const assetsBackfilled = await backfillMissingAssetsFromPokeApi(linkPatched);
   const megasBackfilled = await backfillCollidingMegaSpritesFromPokeApi(assetsBackfilled);
-  return backfillReleasedGigantamaxForms(megasBackfilled, overrides);
+  const gmaxBackfilled = await backfillReleasedGigantamaxForms(megasBackfilled, overrides);
+  return backfillReleasedDynamaxForms(gmaxBackfilled, overrides);
 }
 
 /**

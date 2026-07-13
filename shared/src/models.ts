@@ -16,9 +16,12 @@ export type PokemonClass =
  * pokemon-go-api models Mega via a distinct `megaEvolutions` object and
  * Gigantamax via an `assetForms` entry with `form: "GIGANTAMAX"`, neither of
  * which has its own dexNr, so they're tagged here rather than inferable from
- * dexNr/generation alone.
+ * dexNr/generation alone. `dmax` (Dynamax) is synthesized the same way via
+ * an assetForms entry with `form: "DYNAMAX"`, added by sync.ts for
+ * hand-curated species (see sync-overrides.json) since neither
+ * pokemon-go-api nor PokeAPI has any per-species Dynamax signal at all.
  */
-export type PokedexType = 'regular' | 'mega' | 'max';
+export type PokedexType = 'regular' | 'mega' | 'max' | 'dmax';
 
 /**
  * One catchable variant: a species + form + costume + gender + shiny
