@@ -112,8 +112,21 @@ async function fetchPokedex(): Promise<RawPokemon[]> {
   return backfillMissingAssetsFromPokeApi(linkPatched);
 }
 
+/**
+ * pokemon-go-api's own sprite URLs are always uniquely named by filename
+ * alone (shiny sprites get a `.s.` infix, e.g. `pm25.icon.png` vs
+ * `pm25.s.icon.png`), but PokeAPI's Pokemon HOME sprite set instead puts
+ * the shiny/non-shiny distinction in the DIRECTORY path — `.../home/955.png`
+ * vs `.../home/shiny/955.png` both end in the bare filename `955.png`.
+ * Taking just the last path segment collided these onto one local file,
+ * silently overwriting one variant with the other (whichever synced last)
+ * and leaving both the shiny and non-shiny catalog rows pointing at
+ * whichever version won. Prefixing with `shiny-` when the URL's own path
+ * says so keeps them as distinct local files.
+ */
 function imageFilename(imgUrl: string): string {
-  return imgUrl.split('/').pop()!;
+  const filename = imgUrl.split('/').pop()!;
+  return imgUrl.includes('/shiny/') ? `shiny-${filename}` : filename;
 }
 
 async function fileExists(path: string): Promise<boolean> {
