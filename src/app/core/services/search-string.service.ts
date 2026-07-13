@@ -36,15 +36,15 @@ const ATOMIC_TAG_BY_POKEDEX_TYPE: Partial<Record<PokedexType, string>> = {
   xxs: '[XXS]',
 };
 
-/** Mega/GMax/DMax entries share the same speciesName/dexNr as their
- * regular-dex counterpart (e.g. "Venusaur" the base species and "Mega
- * Venusaur" both have speciesName "Venusaur"), so a search string built
- * purely from species names would also match the regular, non-evolved
- * Pokemon. Adding the matching in-game search keyword restricts the string
- * to just that pokedex type's own entries. `regular` has no keyword of its
- * own — a bare species name IS the regular-dex search already. */
+/** GMax/DMax entries share the same speciesName/dexNr as their regular-dex
+ * counterpart (e.g. "Venusaur" the base species and "Venusaur (Gigantamax)"
+ * both have speciesName "Venusaur"), so a search string built purely from
+ * species names would also match the regular, non-evolved Pokemon. Adding
+ * the matching in-game search keyword restricts the string to just that
+ * pokedex type's own entries. `regular`/`mega` have no keyword here —
+ * `megaevolve` was deliberately dropped (confirmed in-game it shouldn't be
+ * added), so a Mega search string is just species names, same as Regular. */
 const KEYWORD_BY_POKEDEX_TYPE: Partial<Record<PokedexType, SimpleKeyword>> = {
-  mega: 'megaevolve',
   max: 'gigantamax',
   dmax: 'dynamax',
 };
@@ -278,12 +278,17 @@ export class SearchStringService {
     const atomicTag = ATOMIC_TAG_BY_POKEDEX_TYPE[this.pokedexType];
     const excludedDexTags: string[] = [];
     if (desiredPalette === 'shiny') {
-      // Shiny is its own atomic tag regardless of pokedex type — a shiny
-      // regular catch is tagged `Shiny` alone, not `Living Dex` + `Shiny`
-      // (Living Dex specifically means "the plain, non-shiny baseline").
-      excludedDexTags.push('Shiny');
       if (atomicTag) {
+        // Non-regular pokedex types (Mega/GMax/DMax/XXL/XXS) only exclude
+        // their own atomic tag for the shiny variant, not `Shiny` as well —
+        // dropped per explicit request, unlike Regular's shiny case just
+        // below, which still relies on `Shiny` as its sole exclusion.
         excludedDexTags.push(atomicTag);
+      } else {
+        // Shiny is its own atomic tag for the regular pokedex — a shiny
+        // regular catch is tagged `Shiny` alone, not `Living Dex` + `Shiny`
+        // (Living Dex specifically means "the plain, non-shiny baseline").
+        excludedDexTags.push('Shiny');
       }
     } else if (atomicTag) {
       excludedDexTags.push(atomicTag);
