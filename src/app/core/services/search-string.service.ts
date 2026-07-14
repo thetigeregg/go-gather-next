@@ -36,17 +36,19 @@ const ATOMIC_TAG_BY_POKEDEX_TYPE: Partial<Record<PokedexType, string>> = {
   xxs: '[XXS]',
 };
 
-/** GMax/DMax entries share the same speciesName/dexNr as their regular-dex
- * counterpart (e.g. "Venusaur" the base species and "Venusaur (Gigantamax)"
- * both have speciesName "Venusaur"), so a search string built purely from
- * species names would also match the regular, non-evolved Pokemon. Adding
- * the matching in-game search keyword restricts the string to just that
- * pokedex type's own entries. `regular`/`mega` have no keyword here —
- * `megaevolve` was deliberately dropped (confirmed in-game it shouldn't be
- * added), so a Mega search string is just species names, same as Regular. */
+/** GMax/DMax/Costume entries share the same speciesName/dexNr as their
+ * regular-dex counterpart (e.g. "Venusaur" the base species and "Venusaur
+ * (Gigantamax)" both have speciesName "Venusaur"), so a search string built
+ * purely from species names would also match the regular, non-evolved
+ * Pokemon. Adding the matching in-game search keyword restricts the string
+ * to just that pokedex type's own entries. `regular`/`mega` have no keyword
+ * here — `megaevolve` was deliberately dropped (confirmed in-game it
+ * shouldn't be added), so a Mega search string is just species names, same
+ * as Regular. */
 const KEYWORD_BY_POKEDEX_TYPE: Partial<Record<PokedexType, SimpleKeyword>> = {
   max: 'gigantamax',
   dmax: 'dynamax',
+  costume: 'costume',
 };
 
 /** XXL/XXS entries are literal clones of a regular entry (same speciesName/
@@ -225,13 +227,6 @@ export class SearchStringService {
         return false;
       }
 
-      // Costume Pokemon are always excluded — there's no dedicated Costume
-      // search-string category anymore, so they'd otherwise leak into
-      // Default/Shiny/Gender/Alt-Region strings.
-      if (entry.costume) {
-        return false;
-      }
-
       // CatalogEntry only ever tracks `isFemale` — there's no true "male"
       // flag, so `entryGender` can only be 'female' or 'genderless'. "Male"
       // and "genderless" both therefore mean the same thing here: not
@@ -268,13 +263,13 @@ export class SearchStringService {
 
     // Confirmed empirically against the live search bar: a shared filter
     // written ONCE around the whole comma-joined species list (e.g.
-    // `!shiny&pikachu,raichu,pichu&!costume`) correctly applies to every
+    // `!shiny&pikachu,raichu,pichu&gigantamax`) correctly applies to every
     // name in that list — repeating the same filter inside each comma
-    // branch instead (`!shiny&pikachu&!costume,!shiny&raichu&!costume,...`)
+    // branch instead (`!shiny&pikachu&gigantamax,!shiny&raichu&gigantamax,...`)
     // was tested and returns ZERO results, not just a longer-but-equivalent
-    // string. So each shared filter (shiny/gender/region/costume/dex-tag/
-    // always-excluded-tags) is ANDed exactly once around the whole species
-    // group, not distributed per species.
+    // string. So each shared filter (shiny/gender/region/pokedex-type-keyword/
+    // dex-tag/always-excluded-tags) is ANDed exactly once around the whole
+    // species group, not distributed per species.
     const atomicTag = ATOMIC_TAG_BY_POKEDEX_TYPE[this.pokedexType];
     const excludedDexTags: string[] = [];
     if (desiredPalette === 'shiny') {
@@ -324,7 +319,6 @@ export class SearchStringService {
       ...(desiredAltRegion
         ? [term({ kind: 'region', value: toSearchRegion(desiredAltRegion) })]
         : []),
-      not(term({ kind: 'keyword', value: 'costume' })),
       ...excludedDexTags.map(tag => not(term({ kind: 'tag', value: tag }))),
       ...implicitExclusionTerms
     );

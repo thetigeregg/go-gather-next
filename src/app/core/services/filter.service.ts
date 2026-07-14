@@ -47,7 +47,7 @@ export class FilterService {
     // out the whole species with nothing left to show, so that toggle only
     // applies to species that actually have a formless entry to fall back to.
     const speciesWithPlainEntry = new Set(
-      inPokedex.filter(entry => !entry.form && !entry.costume).map(entry => entry.speciesId)
+      inPokedex.filter(entry => !entry.form).map(entry => entry.speciesId)
     );
 
     const visibleEntries = inPokedex.filter(entry =>
@@ -103,10 +103,6 @@ export class FilterService {
     }
 
     if (entry.form && !userSettings.showAlternate && speciesHasPlainEntry) {
-      return false;
-    }
-
-    if (entry.costume && !userSettings.showCostume && speciesHasPlainEntry) {
       return false;
     }
 

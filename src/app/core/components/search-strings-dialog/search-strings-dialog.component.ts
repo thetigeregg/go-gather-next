@@ -4,6 +4,7 @@ import { PokedexType } from '@go-gather/shared';
 import { SearchStringComponent } from '../search-string/search-string.component';
 import { MultiSearchStringComponent } from '../multi-search-string/multi-search-string.component';
 import { SearchStringService } from '../../services/search-string.service';
+import { SearchConfigService } from '../../services/search-config.service';
 import { UserDataService } from '../../services/user-data.service';
 import { GeneralUtil } from '../../utils/general.util';
 
@@ -19,6 +20,7 @@ const DEFAULT_LABELS: Record<PokedexType, string> = {
   dmax: 'DMax',
   xxl: 'XXL',
   xxs: 'XXS',
+  costume: 'Costume (Non-Shiny)',
 };
 
 const SHINY_LABELS: Record<PokedexType, string> = {
@@ -28,6 +30,7 @@ const SHINY_LABELS: Record<PokedexType, string> = {
   dmax: 'DMax Shiny',
   xxl: 'XXL Shiny',
   xxs: 'XXS Shiny',
+  costume: 'Costume Shiny',
 };
 
 @Component({
@@ -61,7 +64,8 @@ export class SearchStringsDialogComponent {
 
   constructor(
     private searchStringService: SearchStringService,
-    private userDataService: UserDataService
+    private userDataService: UserDataService,
+    private searchConfigService: SearchConfigService
   ) {}
 
   init(): void {
@@ -108,75 +112,85 @@ export class SearchStringsDialogComponent {
       };
     }
 
-    // Mega/Gigantamax entries have no gender or regional-form dimension in
-    // this app's data model — the sections would otherwise render as a bare
-    // group header with nothing underneath (an empty configs array is
-    // truthy, so `@if (genderConfigs)`/`@if (altRegionConfigs)` in the
-    // template can't tell "no matches" apart from "not applicable" on their
-    // own). Leaving these `null` for Mega/Max hides the section entirely,
-    // same as if there were never a category to compute in the first place.
-    if (pokedexType !== 'regular') {
-      return;
+    // Mega/GMax/DMax/XXL/XXS entries have no gender or regional-form
+    // dimension in this app's data model — the sections would otherwise
+    // render as a bare group header with nothing underneath (an empty
+    // configs array is truthy, so `@if (genderConfigs)`/`@if
+    // (altRegionConfigs)` in the template can't tell "no matches" apart from
+    // "not applicable" on their own). Leaving these `null` hides the section
+    // entirely, same as if there were never a category to compute in the
+    // first place. Costume entries DO have a gender dimension (some costumes
+    // come in real male/female pairs), so Gender Search Strings is also
+    // computed for them — gated by costumeGenderSearchStringsEnabled since
+    // it's opt-out config rather than structurally guaranteed. Alt-Region
+    // stays Regular-only: costume entries have no independent region field.
+    const showGenderConfigs =
+      pokedexType === 'regular' ||
+      (pokedexType === 'costume' && this.searchConfigService.costumeGenderSearchStringsEnabled);
+
+    if (showGenderConfigs) {
+      const genderConfigs: SearchStringConfig[] = [];
+
+      const defaultMaleSearchString = this.searchStringService.getDefaultMaleSearchString();
+
+      if (defaultMaleSearchString) {
+        genderConfigs.push({
+          name: 'Male (Non-Shiny)',
+          value: defaultMaleSearchString,
+        });
+      }
+
+      const defaultFemaleSearchString = this.searchStringService.getDefaultFemaleSearchString();
+
+      if (defaultFemaleSearchString) {
+        genderConfigs.push({
+          name: 'Female (Non-Shiny)',
+          value: defaultFemaleSearchString,
+        });
+      }
+
+      const shinyMaleSearchString = this.searchStringService.getShinyMaleSearchString();
+
+      if (shinyMaleSearchString) {
+        genderConfigs.push({
+          name: 'Male (Shiny)',
+          value: shinyMaleSearchString,
+        });
+      }
+
+      const shinyFemaleSearchString = this.searchStringService.getShinyFemaleSearchString();
+
+      if (shinyFemaleSearchString) {
+        genderConfigs.push({
+          name: 'Female (Shiny)',
+          value: shinyFemaleSearchString,
+        });
+      }
+
+      this.genderConfigs = genderConfigs;
     }
 
-    const genderConfigs: SearchStringConfig[] = [];
+    if (pokedexType === 'regular') {
+      const defaultAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings();
+      const shinyAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings('shiny');
 
-    const defaultMaleSearchString = this.searchStringService.getDefaultMaleSearchString();
-
-    if (defaultMaleSearchString) {
-      genderConfigs.push({
-        name: 'Male (Non-Shiny)',
-        value: defaultMaleSearchString,
-      });
+      // Both maps are keyed by the same region names (e.g. "alola"), so
+      // merging them directly into one Map would let the shiny entry
+      // silently overwrite the non-shiny one for every region that has both
+      // — losing the non-shiny alt-region string entirely. Building the
+      // config list from each map separately (with a distinguishing label)
+      // keeps both.
+      this.altRegionConfigs = [
+        ...Array.from(defaultAltRegionConfigs.entries()).map(([regionName, regionString]) => ({
+          name: GeneralUtil.capitalizeFirstLetter(regionName),
+          value: regionString,
+        })),
+        ...Array.from(shinyAltRegionConfigs.entries()).map(([regionName, regionString]) => ({
+          name: `${GeneralUtil.capitalizeFirstLetter(regionName)} (Shiny)`,
+          value: regionString,
+        })),
+      ];
     }
-
-    const defaultFemaleSearchString = this.searchStringService.getDefaultFemaleSearchString();
-
-    if (defaultFemaleSearchString) {
-      genderConfigs.push({
-        name: 'Female (Non-Shiny)',
-        value: defaultFemaleSearchString,
-      });
-    }
-
-    const shinyMaleSearchString = this.searchStringService.getShinyMaleSearchString();
-
-    if (shinyMaleSearchString) {
-      genderConfigs.push({
-        name: 'Male (Shiny)',
-        value: shinyMaleSearchString,
-      });
-    }
-
-    const shinyFemaleSearchString = this.searchStringService.getShinyFemaleSearchString();
-
-    if (shinyFemaleSearchString) {
-      genderConfigs.push({
-        name: 'Female (Shiny)',
-        value: shinyFemaleSearchString,
-      });
-    }
-
-    this.genderConfigs = genderConfigs;
-
-    const defaultAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings();
-    const shinyAltRegionConfigs = this.searchStringService.getAltRegionSearchStrings('shiny');
-
-    // Both maps are keyed by the same region names (e.g. "alola"), so
-    // merging them directly into one Map would let the shiny entry silently
-    // overwrite the non-shiny one for every region that has both — losing
-    // the non-shiny alt-region string entirely. Building the config list
-    // from each map separately (with a distinguishing label) keeps both.
-    this.altRegionConfigs = [
-      ...Array.from(defaultAltRegionConfigs.entries()).map(([regionName, regionString]) => ({
-        name: GeneralUtil.capitalizeFirstLetter(regionName),
-        value: regionString,
-      })),
-      ...Array.from(shinyAltRegionConfigs.entries()).map(([regionName, regionString]) => ({
-        name: `${GeneralUtil.capitalizeFirstLetter(regionName)} (Shiny)`,
-        value: regionString,
-      })),
-    ];
   }
 
   dialogHidden(): void {

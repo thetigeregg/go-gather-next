@@ -254,7 +254,9 @@ function assetFormToEntries(
       ? 'max'
       : assetForm.form && isDynamaxForm(assetForm.form)
         ? 'dmax'
-        : 'regular') as PokedexType,
+        : assetForm.costume
+          ? 'costume'
+          : 'regular') as PokedexType,
   };
 
   return assetToEntries(
@@ -885,9 +887,11 @@ const SIZE_TIERS = ['xxl', 'xxs'] as const;
  * definition of "base form" already used elsewhere in this file) — this
  * includes species AND their regional variants (Alolan/Galarian/Hisuian/
  * Paldean forms are independently catchable and can roll XXL/XXS too), but
- * excludes costumes, gendered-only pairs, and named alt-forms, since those
- * would balloon the size-tier pokedexes without adding anything a player
- * actually tracks by XXL/XXS in practice.
+ * excludes gendered-only pairs and named alt-forms, since those would
+ * balloon the size-tier pokedexes without adding anything a player actually
+ * tracks by XXL/XXS in practice. Costumes are excluded structurally rather
+ * than by an explicit check: they're never `pokedexType === 'regular'` (see
+ * `assetFormToEntries`), so they never reach `regularEntries` at all.
  *
  * Exception: a species with ZERO `isBaseForm` regular rows at all — Unown,
  * Burmy, Wormadam — has no "plain" appearance to fall back to (every one of

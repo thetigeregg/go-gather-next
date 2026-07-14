@@ -18,6 +18,7 @@ const POKEDEX_TYPE_LABELS: Record<PokedexType, string> = {
   dmax: 'DMax Pokedex',
   xxl: 'XXL Pokedex',
   xxs: 'XXS Pokedex',
+  costume: 'Costume Pokedex',
 };
 
 const SHINY_FILTER_LABELS: Record<ShinyFilter, string> = {
@@ -54,7 +55,15 @@ const REGION_FILTER_OPTIONS: RegionFilter[] = [
   'paldea',
 ];
 
-const POKEDEX_TYPE_OPTIONS: PokedexType[] = ['regular', 'mega', 'max', 'dmax', 'xxl', 'xxs'];
+const POKEDEX_TYPE_OPTIONS: PokedexType[] = [
+  'regular',
+  'mega',
+  'max',
+  'dmax',
+  'xxl',
+  'xxs',
+  'costume',
+];
 const SHINY_FILTER_OPTIONS: ShinyFilter[] = ['all', 'shiny', 'non-shiny'];
 
 /** Which sidebar accordion tabs are expanded — purely UI-chrome state (not
@@ -174,12 +183,6 @@ export class SideMenuComponent {
         'Gender Forms',
         'showGender',
         'Forms with gender differences',
-        userSettings
-      ),
-      this.buildToggleOption(
-        'Costumes',
-        'showCostume',
-        'Costume Pokemon (e.g. Holiday, Party Hat)',
         userSettings
       ),
     ];

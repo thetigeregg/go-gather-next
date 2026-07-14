@@ -21,6 +21,14 @@ export type PokemonClass =
  * hand-curated species (see sync-overrides.json) since neither
  * pokemon-go-api nor PokeAPI has any per-species Dynamax signal at all.
  *
+ * `costume` entries are, like Mega/GMax/DMax, real `assetForms` rows with
+ * their own sprite — just keyed off a truthy `assetForm.costume` instead of
+ * a reserved `form` value. Splitting them into their own pokedexType (rather
+ * than leaving them inline in `regular`, distinguished only by the
+ * `costume` field) keeps the Regular dex free of event-outfit clutter and
+ * lets costumes get their own Default/Shiny search strings via the same
+ * generic mechanism the other non-regular types already use.
+ *
  * `xxl`/`xxs` are different in kind from all of the above: they're not a
  * form or battle mechanic at all, just a random size roll Niantic assigns
  * per-individual-catch, so there's no distinct sprite or upstream signal to
@@ -29,7 +37,7 @@ export type PokemonClass =
  * can track "which species am I still missing an XXL/XXS catch of" as its
  * own independent checklist and generate matching search strings.
  */
-export type PokedexType = 'regular' | 'mega' | 'max' | 'dmax' | 'xxl' | 'xxs';
+export type PokedexType = 'regular' | 'mega' | 'max' | 'dmax' | 'costume' | 'xxl' | 'xxs';
 
 /**
  * One catchable variant: a species + form + costume + gender + shiny
