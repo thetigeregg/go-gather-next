@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { ImageModule } from 'primeng/image';
 import { PrimeIcons } from 'primeng/api';
 import { SelectButtonChangeEvent, SelectButtonModule } from 'primeng/selectbutton';
-import { CatalogEntry } from '@go-gather/shared';
-import { UserDataService, UserSettings } from '../../services/user-data.service';
+import { CatalogEntry, UserSettings } from '@go-gather/shared';
+import { UserDataService } from '../../services/user-data.service';
 
 const SPRITE_PLACEHOLDER_URL = '/sprite-placeholder.png';
 

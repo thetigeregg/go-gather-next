@@ -4,7 +4,7 @@ import Fastify from 'fastify';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CatalogEntry, ImplicitlyExcludedSearchTerm } from '@go-gather/shared';
+import type { CatalogEntry, ImplicitlyExcludedSearchTerm, UserSettings } from '@go-gather/shared';
 import { db } from './db.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -43,6 +43,23 @@ interface ProgressRow {
   updated_at: string;
 }
 
+interface SettingsRow {
+  id: number;
+  pokedex_type: string;
+  shiny_filter: string;
+  region_filter: string;
+  show_regional: number;
+  show_alternate: number;
+  show_gender: number;
+  show_uncaught_only: number;
+  excluded_name_patterns: string;
+  excluded_dex_numbers: string;
+  excluded_shiny_dex_numbers: string;
+  excluded_shiny_name_patterns: string;
+  user_tags: string;
+  preset_queries: string;
+}
+
 function catalogRowToEntry(row: CatalogRow) {
   return {
     id: row.id,
@@ -75,6 +92,24 @@ function progressRowToEntry(row: ProgressRow) {
   };
 }
 
+function settingsRowToUserSettings(row: SettingsRow): UserSettings {
+  return {
+    pokedexType: row.pokedex_type as UserSettings['pokedexType'],
+    shinyFilter: row.shiny_filter as UserSettings['shinyFilter'],
+    regionFilter: row.region_filter as UserSettings['regionFilter'],
+    showRegional: !!row.show_regional,
+    showAlternate: !!row.show_alternate,
+    showGender: !!row.show_gender,
+    showUncaughtOnly: !!row.show_uncaught_only,
+    excludedNamePatterns: JSON.parse(row.excluded_name_patterns),
+    excludedDexNumbers: JSON.parse(row.excluded_dex_numbers),
+    excludedShinyDexNumbers: JSON.parse(row.excluded_shiny_dex_numbers),
+    excludedShinyNamePatterns: JSON.parse(row.excluded_shiny_name_patterns),
+    userTags: JSON.parse(row.user_tags),
+    presetQueries: JSON.parse(row.preset_queries),
+  };
+}
+
 export function buildApp() {
   const app = Fastify({ logger: true });
 
@@ -95,6 +130,58 @@ export function buildApp() {
   app.get('/api/progress', async () => {
     const rows = db.prepare('SELECT * FROM user_progress').all() as ProgressRow[];
     return rows.map(progressRowToEntry);
+  });
+
+  app.get('/api/settings', async () => {
+    const row = db.prepare('SELECT * FROM user_settings WHERE id = 1').get() as SettingsRow;
+    return settingsRowToUserSettings(row);
+  });
+
+  // Accepts a PARTIAL UserSettings body and merges it against the freshest
+  // DB row (not whatever the client last had in memory) before writing —
+  // so two browser tabs editing different fields can't clobber each other's
+  // change the way a "client always sends the full object" PUT would.
+  app.put<{ Body: Partial<UserSettings> }>('/api/settings', async request => {
+    const current = db.prepare('SELECT * FROM user_settings WHERE id = 1').get() as SettingsRow;
+    const merged: UserSettings = { ...settingsRowToUserSettings(current), ...request.body };
+
+    const update = db.transaction(() => {
+      db.prepare(
+        `UPDATE user_settings SET
+          pokedex_type = @pokedexType,
+          shiny_filter = @shinyFilter,
+          region_filter = @regionFilter,
+          show_regional = @showRegional,
+          show_alternate = @showAlternate,
+          show_gender = @showGender,
+          show_uncaught_only = @showUncaughtOnly,
+          excluded_name_patterns = @excludedNamePatterns,
+          excluded_dex_numbers = @excludedDexNumbers,
+          excluded_shiny_dex_numbers = @excludedShinyDexNumbers,
+          excluded_shiny_name_patterns = @excludedShinyNamePatterns,
+          user_tags = @userTags,
+          preset_queries = @presetQueries
+        WHERE id = 1`
+      ).run({
+        pokedexType: merged.pokedexType,
+        shinyFilter: merged.shinyFilter,
+        regionFilter: merged.regionFilter,
+        showRegional: merged.showRegional ? 1 : 0,
+        showAlternate: merged.showAlternate ? 1 : 0,
+        showGender: merged.showGender ? 1 : 0,
+        showUncaughtOnly: merged.showUncaughtOnly ? 1 : 0,
+        excludedNamePatterns: JSON.stringify(merged.excludedNamePatterns),
+        excludedDexNumbers: JSON.stringify(merged.excludedDexNumbers),
+        excludedShinyDexNumbers: JSON.stringify(merged.excludedShinyDexNumbers),
+        excludedShinyNamePatterns: JSON.stringify(merged.excludedShinyNamePatterns),
+        userTags: JSON.stringify(merged.userTags),
+        presetQueries: JSON.stringify(merged.presetQueries),
+      });
+    });
+
+    update();
+
+    return merged;
   });
 
   // Reads sync-overrides.json fresh on every request (small file, matches

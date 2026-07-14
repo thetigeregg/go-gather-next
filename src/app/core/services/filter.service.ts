@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
-import { CatalogEntry } from '@go-gather/shared';
+import { CatalogEntry, UserSettings } from '@go-gather/shared';
 import { PokeDataService } from './poke-data.service';
 import { SearchConfigService } from './search-config.service';
-import { REGION_BY_GENERATION, UserDataService, UserSettings } from './user-data.service';
+import { REGION_BY_GENERATION, UserDataService } from './user-data.service';
 
 export interface SpeciesGroup {
   dexNr: number;

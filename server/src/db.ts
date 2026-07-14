@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
+import { DEFAULT_SETTINGS } from '@go-gather/shared';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(__dirname, '..', 'data');
@@ -44,6 +45,23 @@ export function initSchema(): void {
       caught INTEGER NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS user_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      pokedex_type TEXT NOT NULL,
+      shiny_filter TEXT NOT NULL,
+      region_filter TEXT NOT NULL,
+      show_regional INTEGER NOT NULL,
+      show_alternate INTEGER NOT NULL,
+      show_gender INTEGER NOT NULL,
+      show_uncaught_only INTEGER NOT NULL,
+      excluded_name_patterns TEXT NOT NULL,
+      excluded_dex_numbers TEXT NOT NULL,
+      excluded_shiny_dex_numbers TEXT NOT NULL,
+      excluded_shiny_name_patterns TEXT NOT NULL,
+      user_tags TEXT NOT NULL,
+      preset_queries TEXT NOT NULL
+    );
   `);
 
   // `CREATE TABLE IF NOT EXISTS` above is a no-op against a pre-existing
@@ -53,4 +71,37 @@ export function initSchema(): void {
   if (!columns.some(c => c.name === 'pokedex_type')) {
     db.exec(`ALTER TABLE pokemon_catalog ADD COLUMN pokedex_type TEXT NOT NULL DEFAULT 'regular'`);
   }
+
+  // Single-row settings table (id is always 1) — seeded once from
+  // DEFAULT_SETTINGS on first run; `INSERT OR IGNORE` is a no-op on every
+  // subsequent startup once the row exists.
+  db.prepare(
+    `INSERT OR IGNORE INTO user_settings (
+      id, pokedex_type, shiny_filter, region_filter,
+      show_regional, show_alternate, show_gender, show_uncaught_only,
+      excluded_name_patterns, excluded_dex_numbers,
+      excluded_shiny_dex_numbers, excluded_shiny_name_patterns,
+      user_tags, preset_queries
+    ) VALUES (
+      1, @pokedexType, @shinyFilter, @regionFilter,
+      @showRegional, @showAlternate, @showGender, @showUncaughtOnly,
+      @excludedNamePatterns, @excludedDexNumbers,
+      @excludedShinyDexNumbers, @excludedShinyNamePatterns,
+      @userTags, @presetQueries
+    )`
+  ).run({
+    pokedexType: DEFAULT_SETTINGS.pokedexType,
+    shinyFilter: DEFAULT_SETTINGS.shinyFilter,
+    regionFilter: DEFAULT_SETTINGS.regionFilter,
+    showRegional: DEFAULT_SETTINGS.showRegional ? 1 : 0,
+    showAlternate: DEFAULT_SETTINGS.showAlternate ? 1 : 0,
+    showGender: DEFAULT_SETTINGS.showGender ? 1 : 0,
+    showUncaughtOnly: DEFAULT_SETTINGS.showUncaughtOnly ? 1 : 0,
+    excludedNamePatterns: JSON.stringify(DEFAULT_SETTINGS.excludedNamePatterns),
+    excludedDexNumbers: JSON.stringify(DEFAULT_SETTINGS.excludedDexNumbers),
+    excludedShinyDexNumbers: JSON.stringify(DEFAULT_SETTINGS.excludedShinyDexNumbers),
+    excludedShinyNamePatterns: JSON.stringify(DEFAULT_SETTINGS.excludedShinyNamePatterns),
+    userTags: JSON.stringify(DEFAULT_SETTINGS.userTags),
+    presetQueries: JSON.stringify(DEFAULT_SETTINGS.presetQueries),
+  });
 }

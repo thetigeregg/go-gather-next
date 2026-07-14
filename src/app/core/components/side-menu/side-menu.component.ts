@@ -1,15 +1,10 @@
 import { Component } from '@angular/core';
 import { AccordionModule } from 'primeng/accordion';
-import { PokedexType } from '@go-gather/shared';
+import { PokedexType, RegionFilter, ShinyFilter, UserSettings } from '@go-gather/shared';
 import { SettingsDialogComponent } from '../settings-dialog/settings-dialog.component';
 import { SearchStringsDialogComponent } from '../search-strings-dialog/search-strings-dialog.component';
 import { PresetQueriesDialogComponent } from '../preset-queries-dialog/preset-queries-dialog.component';
-import {
-  RegionFilter,
-  ShinyFilter,
-  UserDataService,
-  UserSettings,
-} from '../../services/user-data.service';
+import { UserDataService } from '../../services/user-data.service';
 
 const POKEDEX_TYPE_LABELS: Record<PokedexType, string> = {
   regular: 'Regular Pokedex',

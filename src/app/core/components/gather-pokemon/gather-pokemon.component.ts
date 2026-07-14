@@ -2,10 +2,9 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
-import { CatalogEntry } from '@go-gather/shared';
+import { CatalogEntry, UserSettings } from '@go-gather/shared';
 import { GatherEntryComponent } from '../gather-entry/gather-entry.component';
 import { SpeciesGroup } from '../../services/filter.service';
-import { UserSettings } from '../../services/user-data.service';
 
 // Entries wrap into fixed-size rows (rather than flex-wrap's fluid,
 // width-dependent wrapping) so a real divider element can be rendered

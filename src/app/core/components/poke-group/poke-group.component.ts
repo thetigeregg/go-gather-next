@@ -1,9 +1,10 @@
 import { Component, Input, OnChanges, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PanelModule } from 'primeng/panel';
+import { UserSettings } from '@go-gather/shared';
 import { GatherPokemonComponent } from '../gather-pokemon/gather-pokemon.component';
 import { Generation } from '../../services/filter.service';
-import { UserDataService, UserSettings } from '../../services/user-data.service';
+import { UserDataService } from '../../services/user-data.service';
 
 @Component({
   selector: 'app-poke-group',
