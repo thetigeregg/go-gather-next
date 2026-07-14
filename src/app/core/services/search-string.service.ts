@@ -20,14 +20,15 @@ type GenderFilter = 'male' | 'female' | 'genderless';
 
 /** In-game dex-completion tags are atomic/composable, not one tag per
  * pokedex-type+palette combination — a shiny Gigantamax catch gets both
- * `GMax` and `Shiny` applied together, not a fused "Shiny GMax Dex" tag.
+ * `GMax` and `[Shiny]` applied together, not a fused "Shiny GMax Dex" tag.
  * This maps each non-regular pokedex type to its one attribute tag; `Living
- * Dex`/`Shiny` (below) are handled separately since they're palette-driven
- * rather than pokedex-type-driven. `[XXS]`/`[XXL]`/`[Mega]` are bracketed
- * in-game specifically to avoid colliding with Pokemon GO's own reserved
- * `xxs`/`xxl`/`megaevolve` search keywords — confirmed brackets don't break
- * search-bar parsing. `Shiny`/`GMax`/`DMax` don't need brackets since tags
- * are always `#`-prefixed and keywords are bare, so there's no ambiguity. */
+ * Dex`/`[Shiny]` (below) are handled separately since they're palette-driven
+ * rather than pokedex-type-driven. `[XXS]`/`[XXL]`/`[Mega]`/`[Shiny]` are
+ * bracketed in-game specifically to avoid colliding with Pokemon GO's own
+ * reserved `xxs`/`xxl`/`megaevolve`/`shiny` search keywords — confirmed
+ * brackets don't break search-bar parsing. `GMax`/`DMax` don't need brackets
+ * since tags are always `#`-prefixed and keywords are bare, so there's no
+ * ambiguity for those two specifically. */
 const ATOMIC_TAG_BY_POKEDEX_TYPE: Partial<Record<PokedexType, string>> = {
   mega: '[Mega]',
   max: 'GMax',
@@ -275,15 +276,16 @@ export class SearchStringService {
     if (desiredPalette === 'shiny') {
       if (atomicTag) {
         // Non-regular pokedex types (Mega/GMax/DMax/XXL/XXS) only exclude
-        // their own atomic tag for the shiny variant, not `Shiny` as well —
+        // their own atomic tag for the shiny variant, not `[Shiny]` as well —
         // dropped per explicit request, unlike Regular's shiny case just
-        // below, which still relies on `Shiny` as its sole exclusion.
+        // below, which still relies on `[Shiny]` as its sole exclusion.
         excludedDexTags.push(atomicTag);
       } else {
         // Shiny is its own atomic tag for the regular pokedex — a shiny
-        // regular catch is tagged `Shiny` alone, not `Living Dex` + `Shiny`
-        // (Living Dex specifically means "the plain, non-shiny baseline").
-        excludedDexTags.push('Shiny');
+        // regular catch is tagged `[Shiny]` alone, not `Living Dex` +
+        // `[Shiny]` (Living Dex specifically means "the plain, non-shiny
+        // baseline").
+        excludedDexTags.push('[Shiny]');
       }
     } else if (atomicTag) {
       excludedDexTags.push(atomicTag);
