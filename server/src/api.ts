@@ -105,11 +105,11 @@ export function buildApp() {
     const raw = await readFile(SYNC_OVERRIDES_PATH, 'utf-8');
     const overrides = JSON.parse(raw) as {
       implicitlyExcludedSearchTerms: ImplicitlyExcludedSearchTerm[];
-      costumeGenderSearchStringsEnabled: boolean;
+      costumeGenderEnabled: boolean;
     };
     return {
       implicitlyExcludedSearchTerms: overrides.implicitlyExcludedSearchTerms,
-      costumeGenderSearchStringsEnabled: overrides.costumeGenderSearchStringsEnabled,
+      costumeGenderEnabled: overrides.costumeGenderEnabled,
     };
   });
 

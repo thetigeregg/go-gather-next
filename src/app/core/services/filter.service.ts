@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { CatalogEntry } from '@go-gather/shared';
 import { PokeDataService } from './poke-data.service';
+import { SearchConfigService } from './search-config.service';
 import { REGION_BY_GENERATION, UserDataService, UserSettings } from './user-data.service';
 
 export interface SpeciesGroup {
@@ -21,7 +22,8 @@ export interface Generation {
 export class FilterService {
   constructor(
     private pokeDataService: PokeDataService,
-    private userDataService: UserDataService
+    private userDataService: UserDataService,
+    private searchConfigService: SearchConfigService
   ) {}
 
   groupPokemonByGeneration(userSettings: UserSettings): Generation[] {
@@ -107,6 +109,20 @@ export class FilterService {
     }
 
     if (entry.isFemale && !userSettings.showGender) {
+      return false;
+    }
+
+    // Costume Dex gets its own opt-out gender gate on top of the global
+    // `showGender` toggle above — unlike Mega/GMax/DMax/XXL/XXS, costume
+    // entries sometimes come in real male/female pairs (see transform.ts's
+    // findGenderedFormKeys), and costumeGenderEnabled (sync-overrides.json)
+    // lets that be turned off specifically for the Costume Dex without
+    // affecting gender visibility everywhere else.
+    if (
+      entry.pokedexType === 'costume' &&
+      entry.isFemale &&
+      !this.searchConfigService.costumeGenderEnabled
+    ) {
       return false;
     }
 

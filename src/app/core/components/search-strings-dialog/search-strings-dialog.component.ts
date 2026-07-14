@@ -121,12 +121,13 @@ export class SearchStringsDialogComponent {
     // entirely, same as if there were never a category to compute in the
     // first place. Costume entries DO have a gender dimension (some costumes
     // come in real male/female pairs), so Gender Search Strings is also
-    // computed for them — gated by costumeGenderSearchStringsEnabled since
-    // it's opt-out config rather than structurally guaranteed. Alt-Region
-    // stays Regular-only: costume entries have no independent region field.
+    // computed for them — gated by costumeGenderEnabled since it's opt-out
+    // config rather than structurally guaranteed (see FilterService for the
+    // matching main-grid visibility gate). Alt-Region stays Regular-only:
+    // costume entries have no independent region field.
     const showGenderConfigs =
       pokedexType === 'regular' ||
-      (pokedexType === 'costume' && this.searchConfigService.costumeGenderSearchStringsEnabled);
+      (pokedexType === 'costume' && this.searchConfigService.costumeGenderEnabled);
 
     if (showGenderConfigs) {
       const genderConfigs: SearchStringConfig[] = [];
