@@ -2,7 +2,12 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db, initSchema } from './db.js';
-import { fetchPokeApiGigantamaxSprites, fetchPokeApiMegaSprites, fetchPokeApiSprites } from './pokeapi.js';
+import {
+  fetchPokeApiGigantamaxSprites,
+  fetchPokeApiMegaSprites,
+  fetchPokeApiSprites,
+  fetchPokeApiSpritesBySlug,
+} from './pokeapi.js';
 import { pokedexToEntries, type RawPokemon } from './transform.js';
 
 const POKEDEX_URL = 'https://pokemon-go-api.github.io/pokemon-go-api/api/pokedex.json';
@@ -28,6 +33,11 @@ interface SyncOverrides {
   releasedDynamaxDexNumbers: { dexNr: number }[];
   formSplitGigantamaxDexNumbers: { dexNr: number; forms: string[] }[];
   formSplitDynamaxDexNumbers: { dexNr: number; forms: string[] }[];
+  regionFormAssetBackfill: {
+    dexNr: number;
+    forms: { regionForm: string; slug: string }[];
+  }[];
+  regionFormNameOverrides: { dexNr: number; regionForm: string; name: string }[];
 }
 
 const SYNC_OVERRIDES_PATH = join(__dirname, 'sync-overrides.json');
@@ -40,6 +50,41 @@ async function loadSyncOverrides(): Promise<SyncOverrides> {
 function assetUrlsForDexNumber(dexNr: number): { image: string; shinyImage: string } {
   const base = `https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm${dexNr}`;
   return { image: `${base}.icon.png`, shinyImage: `${base}.s.icon.png` };
+}
+
+/**
+ * Corrects known bad `names.English` values on specific regionForms —
+ * confirmed pokemon-go-api data bugs (e.g. Squawkabilly's WHITE variant is
+ * upstream-labeled "Squawkabilly (White Kyurem)", an apparent copy-paste
+ * error unrelated to Squawkabilly, rather than "White Plumage" like its
+ * siblings), not something transform.ts's existing `hasGenericName`
+ * fallback catches (that only handles a bare duplicate of the species
+ * name, not a wrong-but-specific name like this one).
+ */
+function patchRegionFormNames(pokedex: RawPokemon[], overrides: SyncOverrides): RawPokemon[] {
+  const overridesByDex = new Map<number, { regionForm: string; name: string }[]>();
+  for (const entry of overrides.regionFormNameOverrides) {
+    const forDex = overridesByDex.get(entry.dexNr) ?? [];
+    forDex.push(entry);
+    overridesByDex.set(entry.dexNr, forDex);
+  }
+
+  return pokedex.map(pokemon => {
+    const forDex = overridesByDex.get(pokemon.dexNr);
+    if (!forDex) {
+      return pokemon;
+    }
+
+    const regionForms = { ...pokemon.regionForms };
+    for (const { regionForm, name } of forDex) {
+      const existing = regionForms[regionForm];
+      if (existing) {
+        regionForms[regionForm] = { ...existing, names: { ...existing.names, English: name } };
+      }
+    }
+
+    return { ...pokemon, regionForms };
+  });
 }
 
 function patchMissingAssetLinks(pokedex: RawPokemon[], overrides: SyncOverrides): RawPokemon[] {
@@ -453,6 +498,81 @@ async function backfillCollidingMegaSpritesFromPokeApi(
   return patched;
 }
 
+/**
+ * A handful of species (Squawkabilly, Wishiwashi, Silvally, Minior,
+ * Mimikyu, Magearna, Eiscue, Calyrex, Palafin, Koraidon, Miraidon) have
+ * `assets: null` for BOTH the base species AND every one of its
+ * `regionForms` — unlike the Unown/Burmy/Wormadam case (real sprites, just
+ * filed under named forms instead of a base form), these species have NO
+ * sprite anywhere in pokemon-go-api at all, so they're entirely absent from
+ * the catalog (transform.ts's regionPokemonToEntries gates entirely on
+ * `if (regionPokemon.assets)`, same as the base-species case). This is a
+ * different gap than `backfillMissingAssetsFromPokeApi` fixes: that
+ * function deliberately SKIPS any species with regionForms at all, to
+ * avoid producing a spurious duplicate base row for species like Unown —
+ * so a species whose regionForms themselves are also null falls through
+ * untouched by it. Backfills each regionForm's own sprite from PokeAPI
+ * using the exact hand-verified slug in `regionFormAssetBackfill` (see
+ * sync-overrides.json and fetchPokeApiSpritesBySlug's own doc comment for
+ * why this can't be a mechanical per-species derivation).
+ */
+async function backfillRegionFormAssetsFromPokeApi(
+  pokedex: RawPokemon[],
+  overrides: SyncOverrides
+): Promise<RawPokemon[]> {
+  const patched = pokedex.map(pokemon => ({
+    ...pokemon,
+    regionForms: { ...pokemon.regionForms },
+  }));
+  const bySpecies = new Map(overrides.regionFormAssetBackfill.map(e => [e.dexNr, e.forms]));
+
+  interface Job {
+    pokemonIndex: number;
+    regionForm: string;
+    slug: string;
+  }
+
+  const jobs: Job[] = [];
+  patched.forEach((pokemon, pokemonIndex) => {
+    const forms = bySpecies.get(pokemon.dexNr);
+    if (!forms) {
+      return;
+    }
+    for (const { regionForm, slug } of forms) {
+      const existing = pokemon.regionForms[regionForm];
+      if (existing && !existing.assets) {
+        jobs.push({ pokemonIndex, regionForm, slug });
+      }
+    }
+  });
+
+  let patchedCount = 0;
+  let cursor = 0;
+
+  async function worker(): Promise<void> {
+    while (cursor < jobs.length) {
+      const job = jobs[cursor++];
+      const sprites = await fetchPokeApiSpritesBySlug(job.slug);
+      if (sprites) {
+        const pokemon = patched[job.pokemonIndex];
+        pokemon.regionForms[job.regionForm] = {
+          ...pokemon.regionForms[job.regionForm],
+          assets: sprites,
+        };
+        patchedCount++;
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: POKEAPI_BACKFILL_CONCURRENCY }, worker));
+
+  console.log(
+    `PokeAPI regionForm backfill: ${patchedCount} of ${jobs.length} region-form sprites patched.`
+  );
+
+  return patched;
+}
+
 async function fetchPokedex(): Promise<RawPokemon[]> {
   const overrides = await loadSyncOverrides();
   const response = await fetch(POKEDEX_URL);
@@ -461,9 +581,11 @@ async function fetchPokedex(): Promise<RawPokemon[]> {
   }
   const pokedex = (await response.json()) as RawPokemon[];
   const finalEvolutionDexNrs = finalEvolutionDexNumbers(pokedex);
-  const linkPatched = patchMissingAssetLinks(pokedex, overrides);
+  const nameFixed = patchRegionFormNames(pokedex, overrides);
+  const linkPatched = patchMissingAssetLinks(nameFixed, overrides);
   const assetsBackfilled = await backfillMissingAssetsFromPokeApi(linkPatched);
-  const megasBackfilled = await backfillCollidingMegaSpritesFromPokeApi(assetsBackfilled);
+  const regionFormsBackfilled = await backfillRegionFormAssetsFromPokeApi(assetsBackfilled, overrides);
+  const megasBackfilled = await backfillCollidingMegaSpritesFromPokeApi(regionFormsBackfilled);
   const gmaxBackfilled = await backfillReleasedGigantamaxForms(megasBackfilled, overrides);
   const dmaxBackfilled = await backfillReleasedDynamaxForms(gmaxBackfilled, overrides, finalEvolutionDexNrs);
   const gmaxSplit = await splitGigantamaxFormsFromPokeApi(dmaxBackfilled, overrides);

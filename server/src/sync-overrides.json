@@ -1,5 +1,5 @@
 {
-  "_readme": "Hand-edited config for known gaps in pokemon-go-api's upstream data that npm run sync patches in from PokeAPI. Edit freely — this file is read fresh on every sync, no code changes or redeploy needed. Note on releasedDynamaxDexNumbers specifically: unlike Gigantamax, Dynamax has no distinct sprite or per-species flag in pokemon-go-api OR PokeAPI (it's a universal mainline-game mechanic with no unique art) — entries here just mark a species as eligible for a DMax Pokedex entry that reuses its existing Regular sprite, no network fetch involved. dmaxOnlyFinalEvolution (applies to both releasedDynamaxDexNumbers AND formSplitDynamaxDexNumbers, not Gigantamax): when true, a listed species is silently skipped unless it's the final stage of its evolution line (pokemon-go-api's own evolutions: [] signal) — e.g. Bulbasaur/Ivysaur produce no DMax entry, only Venusaur does. Does NOT auto-redirect a mid-chain entry to its final form; list the final-form species itself to get its DMax entry. Set false to include every listed stage, matching pre-flag behavior. implicitlyExcludedSearchTerms: built-in Pokemon GO search keywords/sizes/tags that generated search strings exclude by default so the app doesn't suggest catching Pokemon the user isn't looking for (moved here from a hardcoded TypeScript constant so every implicit exclusion lives in one configurable place). Each entry has kind ('keyword'|'size'|'tag'), value, and enabled — set enabled:false to stop excluding that term. Served live to the frontend via GET /api/search-config (not baked into the synced catalog), so editing this list and refreshing the app takes effect immediately, no npm run sync needed. A 'size' entry (xxl/xxs) is automatically skipped when generating a search string for that exact matching pokedex type (e.g. xxl is never excluded on the XXL pokedex itself) — this exception is structural/hardcoded in SearchStringService, not a field in this list.",
+  "_readme": "Hand-edited config for known gaps in pokemon-go-api's upstream data that npm run sync patches in from PokeAPI. Edit freely — this file is read fresh on every sync, no code changes or redeploy needed. Note on releasedDynamaxDexNumbers specifically: unlike Gigantamax, Dynamax has no distinct sprite or per-species flag in pokemon-go-api OR PokeAPI (it's a universal mainline-game mechanic with no unique art) — entries here just mark a species as eligible for a DMax Pokedex entry that reuses its existing Regular sprite, no network fetch involved. dmaxOnlyFinalEvolution (applies to both releasedDynamaxDexNumbers AND formSplitDynamaxDexNumbers, not Gigantamax): when true, a listed species is silently skipped unless it's the final stage of its evolution line (pokemon-go-api's own evolutions: [] signal) — e.g. Bulbasaur/Ivysaur produce no DMax entry, only Venusaur does. Does NOT auto-redirect a mid-chain entry to its final form; list the final-form species itself to get its DMax entry. Set false to include every listed stage, matching pre-flag behavior. implicitlyExcludedSearchTerms: built-in Pokemon GO search keywords/sizes/tags that generated search strings exclude by default so the app doesn't suggest catching Pokemon the user isn't looking for (moved here from a hardcoded TypeScript constant so every implicit exclusion lives in one configurable place). Each entry has kind ('keyword'|'size'|'tag'), value, and enabled — set enabled:false to stop excluding that term. Served live to the frontend via GET /api/search-config (not baked into the synced catalog), so editing this list and refreshing the app takes effect immediately, no npm run sync needed. A 'size' entry (xxl/xxs) is automatically skipped when generating a search string for that exact matching pokedex type (e.g. xxl is never excluded on the XXL pokedex itself) — this exception is structural/hardcoded in SearchStringService, not a field in this list. regionFormAssetBackfill: species where pokemon-go-api has null assets for BOTH the base species AND every one of its regionForms (Squawkabilly, Wishiwashi, Silvally, Minior, Mimikyu, Magearna, Eiscue, Calyrex, Palafin, Koraidon, Miraidon) — entirely absent from the catalog otherwise, unlike missingAssetLinkDexNumbers/backfillMissingAssetsFromPokeApi which deliberately skip any species with regionForms (to avoid the Unown/Burmy/Wormadam duplicate-row bug). Each entry maps a specific regionForms key to an exact PokeAPI variety slug — hand-specified, not derived mechanically, since the mapping isn't uniform (Silvally's 17 types all share ONE PokeAPI sprite since no per-type art exists; Koraidon/Miraidon's GO-exclusive raid forms have no PokeAPI equivalent at all and fall back to the base sprite; Minior maps to PokeAPI's colored Core variety, not the generic rocky Meteor shell variety; Squawkabilly/Wishiwashi/Mimikyu/Eiscue/Palafin map cleanly but still need PokeAPI's exact slug spelling, which isn't always a mechanical lowercase of pokemon-go-api's own form name — e.g. Squawkabilly's colors need a trailing '-plumage'). regionFormNameOverrides: corrects known-wrong names.English values on specific regionForms — confirmed pokemon-go-api data bugs, not something transform.ts's existing genericName fallback catches.",
   "missingAssetLinkDexNumbers": [
     {
       "dexNr": 807,
@@ -728,6 +728,126 @@
       "value": "xxs",
       "enabled": true,
       "notes": "Same reasoning as xxl, for the XXS pokedex."
+    }
+  ],
+  "regionFormAssetBackfill": [
+    {
+      "dexNr": 746,
+      "name": "Wishiwashi",
+      "forms": [
+        { "regionForm": "WISHIWASHI_SCHOOL", "slug": "wishiwashi-school" },
+        { "regionForm": "WISHIWASHI_SOLO", "slug": "wishiwashi-solo" }
+      ]
+    },
+    {
+      "dexNr": 773,
+      "name": "Silvally",
+      "notes": "PokeAPI has only ONE sprite for the whole species — no per-type art exists anywhere (a held-item color tint in the mainline games, not a separate asset) — so every regionForm below intentionally maps to the same 'silvally' slug.",
+      "forms": [
+        { "regionForm": "SILVALLY_BUG", "slug": "silvally" },
+        { "regionForm": "SILVALLY_DARK", "slug": "silvally" },
+        { "regionForm": "SILVALLY_DRAGON", "slug": "silvally" },
+        { "regionForm": "SILVALLY_ELECTRIC", "slug": "silvally" },
+        { "regionForm": "SILVALLY_FAIRY", "slug": "silvally" },
+        { "regionForm": "SILVALLY_FIGHTING", "slug": "silvally" },
+        { "regionForm": "SILVALLY_FIRE", "slug": "silvally" },
+        { "regionForm": "SILVALLY_FLYING", "slug": "silvally" },
+        { "regionForm": "SILVALLY_GHOST", "slug": "silvally" },
+        { "regionForm": "SILVALLY_GRASS", "slug": "silvally" },
+        { "regionForm": "SILVALLY_GROUND", "slug": "silvally" },
+        { "regionForm": "SILVALLY_ICE", "slug": "silvally" },
+        { "regionForm": "SILVALLY_POISON", "slug": "silvally" },
+        { "regionForm": "SILVALLY_PSYCHIC", "slug": "silvally" },
+        { "regionForm": "SILVALLY_ROCK", "slug": "silvally" },
+        { "regionForm": "SILVALLY_STEEL", "slug": "silvally" },
+        { "regionForm": "SILVALLY_WATER", "slug": "silvally" }
+      ]
+    },
+    {
+      "dexNr": 774,
+      "name": "Minior",
+      "notes": "Mapped to PokeAPI's colored 'Core' varieties (minior-red etc.), not the generic rocky 'Meteor' shell varieties — confirmed visually distinct; Core matches GO's color-named forms.",
+      "forms": [
+        { "regionForm": "MINIOR_RED", "slug": "minior-red" },
+        { "regionForm": "MINIOR_ORANGE", "slug": "minior-orange" },
+        { "regionForm": "MINIOR_YELLOW", "slug": "minior-yellow" },
+        { "regionForm": "MINIOR_GREEN", "slug": "minior-green" },
+        { "regionForm": "MINIOR_BLUE", "slug": "minior-blue" },
+        { "regionForm": "MINIOR_INDIGO", "slug": "minior-indigo" },
+        { "regionForm": "MINIOR_VIOLET", "slug": "minior-violet" }
+      ]
+    },
+    {
+      "dexNr": 778,
+      "name": "Mimikyu",
+      "forms": [
+        { "regionForm": "MIMIKYU_DISGUISED", "slug": "mimikyu-disguised" },
+        { "regionForm": "MIMIKYU_BUSTED", "slug": "mimikyu-busted" }
+      ]
+    },
+    {
+      "dexNr": 801,
+      "name": "Magearna",
+      "forms": [
+        { "regionForm": "MAGEARNA_ORIGINAL_COLOR", "slug": "magearna-original" }
+      ]
+    },
+    {
+      "dexNr": 875,
+      "name": "Eiscue",
+      "forms": [
+        { "regionForm": "EISCUE_ICE", "slug": "eiscue-ice" },
+        { "regionForm": "EISCUE_NOICE", "slug": "eiscue-noice" }
+      ]
+    },
+    {
+      "dexNr": 898,
+      "name": "Calyrex",
+      "forms": [
+        { "regionForm": "CALYREX_ICE_RIDER", "slug": "calyrex-ice" }
+      ]
+    },
+    {
+      "dexNr": 931,
+      "name": "Squawkabilly",
+      "forms": [
+        { "regionForm": "SQUAWKABILLY_BLUE", "slug": "squawkabilly-blue-plumage" },
+        { "regionForm": "SQUAWKABILLY_GREEN", "slug": "squawkabilly-green-plumage" },
+        { "regionForm": "SQUAWKABILLY_WHITE", "slug": "squawkabilly-white-plumage" },
+        { "regionForm": "SQUAWKABILLY_YELLOW", "slug": "squawkabilly-yellow-plumage" }
+      ]
+    },
+    {
+      "dexNr": 964,
+      "name": "Palafin",
+      "forms": [
+        { "regionForm": "PALAFIN_HERO", "slug": "palafin-hero" },
+        { "regionForm": "PALAFIN_ZERO", "slug": "palafin-zero" }
+      ]
+    },
+    {
+      "dexNr": 1007,
+      "name": "Koraidon",
+      "notes": "KORAIDON_APEX is a GO-exclusive raid form with no mainline-game equivalent — falls back to the base species' own PokeAPI sprite.",
+      "forms": [
+        { "regionForm": "KORAIDON_APEX", "slug": "koraidon" }
+      ]
+    },
+    {
+      "dexNr": 1008,
+      "name": "Miraidon",
+      "notes": "Same as Koraidon — MIRAIDON_ULTIMATE is GO-exclusive, falls back to the base sprite.",
+      "forms": [
+        { "regionForm": "MIRAIDON_ULTIMATE", "slug": "miraidon" }
+      ]
+    }
+  ],
+  "regionFormNameOverrides": [
+    {
+      "dexNr": 931,
+      "regionForm": "SQUAWKABILLY_WHITE",
+      "name": "Squawkabilly (White Plumage)",
+      "notes": "pokemon-go-api's own names.English for this regionForm is wrong — it says 'Squawkabilly (White Kyurem)', an apparent copy-paste error from Kyurem's own form naming, unrelated to Squawkabilly. Corrected here to match its Blue/Green/Yellow siblings' naming pattern. Only surfaced once regionFormAssetBackfill above gave this regionForm a real sprite — it previously produced no row at all, so the wrong name was invisible."
     }
   ]
 }

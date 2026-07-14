@@ -97,6 +97,38 @@ export async function fetchPokeApiGigantamaxSprites(
 }
 
 /**
+ * Backfills a `regionForms` entry's sprite from an explicit PokeAPI slug
+ * (see `regionFormAssetBackfill` in sync-overrides.json) — unlike
+ * `fetchPokeApiMegaSprites`/`fetchPokeApiGigantamaxSprites`, the slug can't
+ * be mechanically derived from the species name for this group of species:
+ * Silvally's 17 type-based regionForms all share ONE PokeAPI sprite (no
+ * per-type art exists), Koraidon/Miraidon's GO-exclusive raid forms have no
+ * PokeAPI equivalent at all, and several others (Squawkabilly, Minior, ...)
+ * use PokeAPI slugs that don't match pokemon-go-api's own form-name
+ * spelling 1:1. So the caller always supplies the exact slug to fetch,
+ * hand-verified per species rather than derived here.
+ */
+export async function fetchPokeApiSpritesBySlug(
+  slug: string
+): Promise<{ image: string; shinyImage: string } | null> {
+  const response = await fetch(`${POKEAPI_BASE}/${slug}`);
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = (await response.json()) as PokeApiPokemon;
+  const home = data.sprites.other?.home;
+  const image = home?.front_default ?? data.sprites.front_default;
+  const shinyImage = home?.front_shiny ?? data.sprites.front_shiny ?? image;
+
+  if (!image) {
+    return null;
+  }
+
+  return { image, shinyImage: shinyImage ?? image };
+}
+
+/**
  * Mega Evolutions (and Primal forms, though those are already handled via a
  * different path — see transform.ts's matchingAssetForm) aren't addressable
  * by dex number on PokeAPI: they're separate "varieties" of the base
