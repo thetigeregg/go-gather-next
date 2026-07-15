@@ -5,6 +5,7 @@
   dismissableMask="false"
   [modal]="true"
   [(visible)]="visible"
+  (onHide)="cancelClicked()"
   focusOnShow="false">
   <ng-template pTemplate="content">
     @if (visible) {
