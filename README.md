@@ -1,27 +1,63 @@
-# GoGatherNextTmp
+# GO Gather
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.1.2.
+A personal Pokémon GO living-dex tracker. Mark Pokémon caught/uncaught across the Regular, Mega, Gigantamax, Dynamax, XXL, and XXS pokedexes, and generate ready-to-paste in-game search-bar strings for whatever you're still missing — including shiny, gender, regional-form, and costume variants.
 
-## Development server
+## Tech stack
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- **Frontend**: Angular 18 + PrimeNG
+- **API server**: Fastify + better-sqlite3 (local SQLite, no external database)
+- **Shared types**: a small `@go-gather/shared` workspace package with TypeScript models used by both sides
 
-## Code scaffolding
+It's a plain npm-workspaces monorepo (no Nx/Lerna):
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```
+.
+├── src/            # Angular app
+├── server/         # Fastify API + sync script + local SQLite data
+└── shared/         # Shared TypeScript models
+```
 
-## Build
+## Prerequisites
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+- Node.js version pinned in [`.nvmrc`](.nvmrc) (`20.16`)
 
-## Running unit tests
+## Getting started
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+```bash
+npm install
 
-## Running end-to-end tests
+# One-time (rerun whenever you want fresh data): builds the local catalog
+# and downloads sprite images. Nothing works until this has run at least
+# once — server/data/ is gitignored and empty on a fresh clone.
+npm run sync
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+# Runs the API (http://localhost:3000) and the Angular dev server
+# (http://localhost:4200) together
+npm run dev
+```
 
-## Further help
+`npm run dev` is `npm run api` (the Fastify server) + `npm run start` (`ng serve`) run concurrently — you can also run either one on its own.
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+### What `npm run sync` does
+
+Fetches the current pokedex from [pokemon-go-api](https://github.com/pokemon-go-api/pokemon-go-api), patches known upstream data gaps (missing sprites, Gigantamax/Dynamax forms, region-form corrections, etc.) using backfills from [PokeAPI](https://pokeapi.co/) driven by the hand-edited [`server/src/sync-overrides.json`](server/src/sync-overrides.json), downloads every sprite into `server/data/images/`, and writes it all into a local SQLite catalog at `server/data/gogather.db`. Safe to rerun any time — see that file's own `_readme` field for details on each override list.
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Run API + frontend together |
+| `npm run api` | Run just the Fastify API server (with reload) |
+| `npm start` | Run just the Angular dev server |
+| `npm run sync` | Rebuild the local catalog/sprite cache |
+| `npm run build` | Production build of the Angular app |
+| `npm test` | Run unit tests |
+| `npm run lint` | Lint the whole workspace |
+
+## Scope
+
+This is a local-only tool as-is: the frontend's API URL is hardcoded to `http://localhost:3000` ([`src/environments/environment.ts`](src/environments/environment.ts)) and there's no deployment configuration. All state (catalog, progress, settings) lives in the local SQLite file — export/import from the app's toolbar to back it up or move it between machines.
+
+## License
+
+[MIT](LICENSE)
